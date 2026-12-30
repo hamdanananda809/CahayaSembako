@@ -43,7 +43,7 @@
       <div class="flex items-center justify-between text-[10px] text-orange-100 mb-1.5 px-0.5">
         <span class="flex items-center gap-1 font-semibold">
           <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
-          <span id="syncBadge">Sync JSON Aktif</span>
+          <span id="syncBadge">Memuat JSON...</span>
         </span>
         <span class="font-semibold">Gratis Ongkir Area Kras & Sekitarnya</span>
       </div>
@@ -60,10 +60,6 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
           <span id="cartBadge" class="hidden -top-1 -right-1 absolute bg-[#ffe97a] text-[#d73211] text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow">0</span>
-        </button>
-        <button onclick="openAdmin()" class="bg-white/15 hover:bg-white/25 px-2.5 py-2 rounded-sm text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1">
-          <span id="adminIcon">🔐</span>
-          <span id="adminText">Admin</span>
         </button>
       </div>
     </header>
@@ -164,7 +160,189 @@
 
     <!-- Footer -->
     <footer class="px-4 pt-4 pb-2 text-center text-[10px] text-slate-400 space-y-1">
-      <p id="footerSync">Siap sinkron dengan harga.json / katalog-promo.json</p>
+      <p id="footerSync">Membaca katalog-promo.json</p>
+      <p>© <span id="year">2026</span> Cahaya Sembako • Checkout Cepat WhatsApp</p>
+    </footer>
+
+    <!-- Floating Shopee Checkout Bar -->
+    <div id="floatBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white border-t border-slate-200 shadow-2xl">
+      <div class="flex items-center h-14">
+        <button onclick="openCart()" class="flex-1 h-full px-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="floatQty" class="bg-[#ee4d2d] text-white text-xs font-black px-2 py-0.5 rounded-full">0</span>
+            <div>
+              <p class="text-[10px] text-slate-500 leading-none">Total Keranjang</p>
+              <p id="floatTotal" class="text-sm font-black text-[#ee4d2d] leading-tight">Rp 0</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold text-slate-600">Detail →</span>
+        </button>
+        <button onclick="openCart()" class="h-full px-5 bg-[#ee4d2d] hover:bg-[#d73211] text-white text-xs font-black uppercase tracking-wide transition active:scale-[0.99]">
+          Checkout
+        </button>
+      </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-2xl overflow-hidden shadow-2xl sheet-anim">
+        <div id="detailHero" class="relative"></div>
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span id="detailCat" class="text-[10px] font-extrabold bg-shopee-50 text-[#ee4d2d] px-2 py-0.5 rounded-[2px] uppercase">Kategori</span>
+              <h3 id="detailName" class="font-extrabold text-base text-slate-900 mt-1">Nama Produk</h3>
+            </div>
+            <button onclick="closeDetail()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="detailPrice" class="text-lg font-black text-[#ee4d2d]">Rp 0</span>
+            <span id="detailStrike" class="text-xs text-slate-400 line-through"></span>
+          </div>
+          <p id="detailDesc" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100"></p>
+          <button id="detailAddBtn" class="w-full bg-[#ee4d2d] hover:bg-[#d73211] text-white py-3 rounded-lg text-xs font-black uppercase tracking-wide shadow">
+            + Masukkan Keranjang
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart & Checkout WA Sheet -->
+    <div id="cartSheet" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-2xl max-h-[92vh] flex flex-col shadow-2xl sheet-anim">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="font-extrabold text-sm text-slate-900">Keranjang & Checkout WA</h3>
+            <p class="text-[10px] text-slate-500">Format siap kirim ke admin Cahaya Sembako</p>
+          </div>
+          <button onclick="closeCart()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-slate-800">Daftar Barang</span>
+              <button onclick="clearCart()" class="text-[11px] font-bold text-[#ee4d2d]">Kosongkan</button>
+            </div>
+            <div id="cartList" class="space-y-2"></div>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="cNama" type="text" placeholder="Nama Pemesan *" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
+              <input id="cHp" type="tel" placeholder="No. WA *" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
+            </div>
+            <textarea id="cAlamat" rows="2" placeholder="Alamat lengkap (RT/RW, Desa, Patokan) *" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]"></textarea>
+            <div class="flex gap-2">
+              <input id="cMaps" type="url" placeholder="Link Google Maps (opsional)" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
+              <button type="button" onclick="grabGPS()" class="bg-slate-100 hover:bg-slate-200 px-3 rounded-lg text-xs font-bold text-slate-700">📍 GPS</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="cJadwal" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold">
+                <option value="Pagi">🌅 Pengiriman Pagi</option>
+                <option value="Sore">🌇 Pengiriman Sore</option>
+              </select>
+              <select id="cBayar" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold">
+                <option value="COD">💵 COD</option>
+                <option value="Lunas">🏦 Transfer / Lunas</option>
+              </select>
+            </div>
+          </div>
+          <div class="bg-shopee-50 border border-orange-200 rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Total Tagihan</span>
+            <span id="cartTotal" class="text-base font-black text-[#ee4d2d]">Rp 0</span>
+          </div>
+        </div>
+        <div class="p-3.5 border-t border-slate-100 grid grid-cols-2 gap-2">
+          <button onclick="copyOrder()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 py-2.5 rounded-lg text-xs font-bold">📋 Salin Format</button>
+          <button onclick="sendWA()" class="bg-[#ee4d2d] hover:bg-[#d73211] text-white py-2.5 rounded-lg text-xs font-black shadow">Kirim ke WA</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900/95 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    const CFG = {
+      wa: '6281234567890',
+      imgDir: './image/',
+      kCart: 'cs_shopee_cart_v1'
+    };
+
+    const DEMO = {
+      storeName: 'Cahaya Sembako',
+      tanggalUpdate: 'Hari Ini',
+      strategiPromo: {
+        targetNama: 'Paket Hemat Bulanan',
+        hargaDiskon: 99000,
+        rasioTutup: '1.6x'
+      },
+      produk: [
+        { id: 'p1', nama: 'Beras Premium 5kg Pulen Wangi', kategori: 'Beras', satuan: 'sak', harga: 72000, stok: 8, terjual: 140, foto: '' },
+        { id: 'p2', nama: 'Gula Pasir Putih Bersih 1kg', kategori: 'Gula', satuan: 'kg', harga: 17500, stok: 12, terjual: 290, foto: '' },
+        { id: 'p3', nama: 'Minyak Goreng Kemasan 1L', kategori: 'Minyak', satuan: 'pcs', harga: 18000, stok: 10, terjual: 240, foto: '' },
+        { id: 'p4', nama: 'Telur Ayam Negeri Fresh 1kg', kategori: 'Sembako', satuan: 'kg', harga: 27000, stok: 15, terjual: 185, foto: '' },
+        { id: 'p5', nama: 'Kopi Bubuk Kapal Api 165gr', kategori: 'Kopi', satuan: 'bks', harga: 16500, stok: 9, terjual: 210, foto: '' },
+        { id: 'p6', nama: 'Gas LPG 3kg Subsidi', kategori: 'Gas', satuan: 'tabung', harga: 20000, stok: 6, terjual: 320, foto: '' }
+      ],
+      paket: [
+        { id: 'pk1', nama: 'Paket Hemat Bulanan', isi: 'Beras 5kg, Gula 1kg, Minyak 1L', hargaCoret: 107500, harga: 99000, terjual: 95, foto: '' },
+        { id: 'pk2', nama: 'Paket Dapur Cepat', isi: 'Telur 1kg, Minyak 1L, Gula 1kg', hargaCoret: 62500, harga: 57500, terjual: 70, foto: '' }
+      ]
+    };
+
+    const EMOJI = { Beras: '🌾', Gula: '🧂', Minyak: '🫙', Sembako: '🥚', Kopi: '☕', Gas: '🔥' };
+    let data = DEMO;
+    let cart = [];
+    let activeCat = 'Semua';
+    let sortMode = 'default';
+
+    const rp = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+    const toast = (m) => {
+      const el = document.getElementById('toast');
+      el.textContent = m; el.classList.remove('hidden');
+      clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add('hidden'), 2000);
+    };
+
+    function applyData(obj, source) {
+      data = {
+        storeName: obj.storeName || 'Cahaya Sembako',
+        tanggalUpdate: obj.tanggalUpdate || 'Hari Ini',
+        strategiPromo: obj.strategiPromo || null,
+        produk: Array.isArray(obj.produk) ? obj.produk : [],
+        paket: Array.isArray(obj.paket) ? obj.paket : []
+      };
+      document.getElementById('storeName').textContent = data.storeName;
+      document.getElementById('updateDateText').textContent = data.tanggalUpdate;
+      document.getElementById('syncBadge').textContent = source;
+      document.getElementById('footerSync').textContent = source;
+
+      if (data.strategiPromo?.targetNama) {
+        document.getElementById('subsidyTitle').textContent = `${data.strategiPromo.targetNama} • ${rp(data.strategiPromo.hargaDiskon || 0)}`;
+        document.getElementById('subsidyDesc').textContent = `Rasio aman ${data.strategiPromo.rasioTutup || '1.5x'} • Tetap untung & siap antar`;
+      }
+      renderAll();
+    }
+
+    async function loadData() {
+      const qJson = new URLSearchParams(location.search).get('json');
+      const urls = qJson ? [qJson] : ['./katalog-promo.json', './harga.json'];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) {
+            const parsed = await r.json();
+            return applyData(parsed, `Sync ${u.replace('./', '')}`);
+          }
+        } catch (err) {
+          console.warn('Gagal memuat', u, err);
+        }
+      }
+      applyData(DEMO, 'Katalog Demo');
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add"footerSync">Siap sinkron dengan harga.json / katalog-promo.json</p>
       <p>© <span id="year">2026</span> Cahaya Sembako • Checkout Cepat WhatsApp</p>
     </footer>
 
