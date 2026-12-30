@@ -86,7 +86,7 @@
 
     <!-- Status / Diagnostik JSON -->
     <div id="jsonAlert" class="hidden mx-2.5 mt-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-md px-3 py-2 text-[11px] flex items-center justify-between gap-2">
-      <span id="jsonAlertText" class="leading-snug"></span>
+      <span id="jsonAlertText" class="leading-snug break-all"></span>
       <button onclick="loadData(true)" class="bg-amber-900 text-white px-2.5 py-1 rounded text-[10px] font-bold shrink-0">Muat Ulang</button>
     </div>
 
@@ -303,6 +303,7 @@
     let sortMode = 'default';
 
     const rp = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const toast = (m) => {
       const el = document.getElementById('toast');
       el.textContent = m; el.classList.remove('hidden');
@@ -311,7 +312,7 @@
 
     function setSyncStatus(label, ok) {
       document.getElementById('syncBadge').textContent = label;
-      document.getElementById('footerSync').textContent = label;
+      document.getElementById('footerSync').textContent = 'Sumber: ' + label;
       const dot = document.getElementById('syncDot');
       dot.className = `inline-block w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-300' : 'bg-amber-300'}`;
     }
@@ -324,7 +325,7 @@
     }
 
     function applyData(obj, source, isFallback = false) {
-      const raw = Array.isArray(obj) ? { produk: obj } : (obj || {});
+      const raw = Array.isArray(obj) ? { produk: obj } : (obj && typeof obj === 'object' ? obj : {});
       data = {
         storeName: raw.storeName || 'Cahaya Sembako',
         tanggalUpdate: raw.tanggalUpdate || 'Hari Ini',
@@ -343,38 +344,32 @@
       renderAll();
     }
 
-    function buildCandidateUrls() {
-      const qJson = new URLSearchParams(location.search).get('json');
-      if (qJson) return [qJson];
-      const base = new URL('.', location.href).toString();
-      return [
-        new URL('katalog-promo.json', base).toString(),
-        new URL('harga.json', base).toString()
-      ];
-    }
-
     async function loadData(showToast = false) {
-      const urls = buildCandidateUrls();
+      const qJson = new URLSearchParams(location.search).get('json');
+      const urls = qJson ? [qJson] : ['./katalog-promo.json', './harga.json'];
       let lastErr = '';
+
       for (const u of urls) {
         try {
           const sep = u.includes('?') ? '&' : '?';
           const r = await fetch(`${u}${sep}v=${Date.now()}`, { cache: 'no-store' });
           if (!r.ok) {
-            lastErr = `HTTP ${r.status} pada ${u}`;
+            lastErr = `${u} -> HTTP ${r.status}`;
             continue;
           }
-          const parsed = await r.json();
+          const text = await r.text();
+          const parsed = JSON.parse(text);
           setAlert('');
-          applyData(parsed, `Sync ${u.split('/').pop().split('?')[0]}`, false);
+          applyData(parsed, u.replace('./', '').split('?')[0], false);
           if (showToast) toast('JSON berhasil dimuat ulang');
           return;
         } catch (err) {
-          lastErr = err?.message || 'Gagal parse/fetch JSON';
+          lastErr = `${u} -> ${err?.message || 'error'}`;
         }
       }
-      setAlert(`File katalog-promo.json belum terbaca (${lastErr}). Menampilkan katalog bawaan.`);
-      applyData(DEMO, 'Fallback Katalog', true);
+
+      setAlert(`JSON belum terbaca (${lastErr}). Menampilkan katalog bawaan.`);
+      applyData(DEMO, 'Katalog Bawaan', true);
     }
 
     function clearSearch() {
@@ -392,18 +387,18 @@
       renderAll();
     }
 
+    function thumbBox(cat, isPaket, heightCls) {
+      const ic = isPaket ? '🎁' : (EMOJI[cat] || '🛒');
+      return `<div class="w-full ${heightCls} bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 flex items-center justify-center text-4xl select-none">${ic}</div>`;
+    }
+
     function thumb(item, isPaket, heightCls) {
       const f = (item.foto || '').trim();
       if (f) {
         const src = /^https?:\/\//i.test(f) || f.startsWith('./') ? f : CFG.imgDir + f.replace(/^image\//i, '');
-        return `<img src="${src}" alt="${item.nama}" loading="lazy" onerror="this.outerHTML=thumbBox('${item.kategori||''}',${isPaket},'${heightCls}')" class="w-full ${heightCls} object-cover bg-slate-100">`;
+        return `<img src="${esc(src)}" alt="${esc(item.nama)}" loading="lazy" onerror="this.outerHTML=thumbBox('${esc(item.kategori||'')}','${isPaket ? '1' : ''}','${heightCls}')" class="w-full ${heightCls} object-cover bg-slate-100">`;
       }
       return thumbBox(item.kategori || '', isPaket, heightCls);
-    }
-
-    function thumbBox(cat, isPaket, heightCls) {
-      const ic = isPaket ? '🎁' : (EMOJI[cat] || '🛒');
-      return `<div class="w-full ${heightCls} bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 flex items-center justify-center text-4xl select-none">${ic}</div>`;
     }
 
     function qtyOf(id, isPaket) {
@@ -417,10 +412,10 @@
 
       const cats = ['Semua', 'Paket Hemat', ...new Set(data.produk.map(p => p.kategori).filter(Boolean))];
       document.getElementById('catTabs').innerHTML = cats.map(c => `
-        <button onclick="activeCat='${c}'; renderAll()" class="py-2.5 text-xs whitespace-nowrap border-b-2 transition ${activeCat === c ? 'border-[#ee4d2d] text-[#ee4d2d] font-extrabold' : 'border-transparent text-slate-600 font-semibold'}">${c}</button>
+        <button onclick="activeCat='${esc(c)}'; renderAll()" class="py-2.5 text-xs whitespace-nowrap border-b-2 transition ${activeCat === c ? 'border-[#ee4d2d] text-[#ee4d2d] font-extrabold' : 'border-transparent text-slate-600 font-semibold'}">${esc(c)}</button>
       `).join('');
 
-      const pakets = data.paket.filter(pk => !q || pk.nama.toLowerCase().includes(q) || (pk.isi || '').toLowerCase().includes(q));
+      const pakets = data.paket.filter(pk => !q || (pk.nama || '').toLowerCase().includes(q) || (pk.isi || '').toLowerCase().includes(q));
       const pSec = document.getElementById('paketSection');
       if ((activeCat === 'Semua' || activeCat === 'Paket Hemat') && pakets.length) {
         pSec.classList.remove('hidden');
@@ -429,10 +424,10 @@
           return `
             <div class="w-36 shrink-0 bg-white border border-slate-100 rounded-sm overflow-hidden shadow-xs relative flex flex-col justify-between">
               ${disc > 0 ? `<span class="absolute top-1.5 right-1.5 z-10 bg-[#ffe97a] text-[#d73211] text-[10px] font-black px-1.5 py-0.5 rounded-[2px]">-${disc}%</span>` : ''}
-              <div onclick="openDetail('${pk.id}', true)" class="cursor-pointer">
+              <div onclick="openDetail('${esc(pk.id)}', true)" class="cursor-pointer">
                 ${thumb(pk, true, 'h-28')}
                 <div class="p-2">
-                  <p class="text-[11px] font-bold text-slate-800 line-clamp-1">${pk.nama}</p>
+                  <p class="text-[11px] font-bold text-slate-800 line-clamp-1">${esc(pk.nama)}</p>
                   <p class="text-xs font-black text-[#ee4d2d] mt-0.5">${rp(pk.harga)}</p>
                   ${pk.hargaCoret ? `<p class="text-[10px] text-slate-400 line-through">${rp(pk.hargaCoret)}</p>` : ''}
                 </div>
@@ -446,9 +441,159 @@
 
       let prods = data.produk.filter(p =>
         (activeCat === 'Semua' || p.kategori === activeCat) &&
-        (!q || p.nama.toLowerCase().includes(q) || (p.kategori || '').toLowerCase().includes(q))
+        (!q || (p.nama || '').toLowerCase().includes(q) || (p.kategori || '').toLowerCase().includes(q))
       );
-      if (sortMode === 'price-asc') prods.sort((a, b) => a.harga - b.harga);
-      if (sortMode === 'price-desc') prods.sort((a, b) => b.harga - a.harga);
+      if (sortMode === 'price-asc') prods.sort((a, b) => (Number(a.harga) || 0) - (Number(b.harga) || 0));
+      if (sortMode === 'price-desc') prods.sort((a, b) => (Number(b.harga) || 0) - (Number(a.harga) || 0));
 
-      document.getElementById('prodCount
+      document.getElementById('prodCount').textContent = `${prods.length} produk`;
+      document.getElementById('prodGrid').innerHTML = prods.map(p => {
+        const stok = Number(p.stok ?? 10);
+        return `
+          <div class="bg-white rounded-[2px] border border-slate-100 shadow-xs overflow-hidden flex flex-col justify-between relative">
+            <span class="absolute top-1.5 left-1.5 z-10 bg-[#ee4d2d] text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-[2px]">${esc(p.kategori || 'Sembako')}</span>
+            <div onclick="openDetail('${esc(p.id)}', false)" class="cursor-pointer">
+              ${thumb(p, false, 'h-36')}
+              <div class="p-2">
+                <h3 class="text-xs font-medium text-slate-800 line-clamp-2 min-h-[2rem] leading-snug">${esc(p.nama)}</h3>
+                <div class="mt-1.5 flex items-baseline justify-between">
+                  <span class="text-sm font-black text-[#ee4d2d]">${rp(p.harga)}</span>
+                  <span class="text-[9px] text-slate-400">/${esc(p.satuan || 'pcs')}</span>
+                </div>
+                <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                  <span>${stok > 0 ? `Stok ${stok}` : 'Habis'}</span>
+                  <span>${Number(p.terjual) || 0} terjual</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-2 pb-2">${qtyBtn(p.id, false, stok)}</div>
+          </div>`;
+      }).join('') || `<div class="col-span-2 bg-white text-center py-10 text-xs text-slate-400">Produk tidak ditemukan.</div>`;
+    }
+
+    function qtyBtn(id, isPaket, stok) {
+      if (!isPaket && stok <= 0) return `<button disabled class="w-full py-1.5 rounded-[2px] bg-slate-100 text-slate-400 text-[10px] font-bold">Habis</button>`;
+      const q = qtyOf(id, isPaket);
+      if (!q) return `<button onclick="addCart('${esc(id)}',${isPaket})" class="w-full py-1.5 rounded-[2px] bg-[#ee4d2d] hover:bg-[#d73211] text-white text-[10px] font-extrabold">+ Keranjang</button>`;
+      return `<div class="flex items-center justify-between border border-[#ee4d2d] rounded-[2px]">
+        <button onclick="chgQty('${esc(id)}',${isPaket},-1)" class="w-7 h-6 text-xs font-black text-[#ee4d2d]">-</button>
+        <span class="text-[11px] font-black">${q}</span>
+        <button onclick="chgQty('${esc(id)}',${isPaket},1)" class="w-7 h-6 text-xs font-black text-[#ee4d2d]">+</button>
+      </div>`;
+    }
+
+    function openDetail(id, isPaket) {
+      const it = (isPaket ? data.paket : data.produk).find(x => x.id === id);
+      if (!it) return;
+      document.getElementById('detailHero').innerHTML = thumb(it, isPaket, 'h-56');
+      document.getElementById('detailCat').textContent = isPaket ? 'Paket Hemat' : (it.kategori || 'Sembako');
+      document.getElementById('detailName').textContent = it.nama;
+      document.getElementById('detailPrice').textContent = rp(it.harga);
+      document.getElementById('detailStrike').textContent = it.hargaCoret ? rp(it.hargaCoret) : '';
+      document.getElementById('detailDesc').textContent = isPaket
+        ? `Isi paket: ${it.isi || '-'}`
+        : `Satuan: ${it.satuan || 'pcs'} • Stok tersedia: ${it.stok ?? '-'} • Terjual: ${it.terjual || 0}`;
+      document.getElementById('detailAddBtn').onclick = () => { addCart(it.id, isPaket); closeDetail(); };
+      const m = document.getElementById('detailModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeDetail() { const m = document.getElementById('detailModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function saveCart() {
+      try { localStorage.setItem(CFG.kCart, JSON.stringify(cart)); } catch {}
+      const qty = cart.reduce((s, c) => s + c.qty, 0);
+      const tot = cart.reduce((s, c) => s + c.qty * c.harga, 0);
+      const b = document.getElementById('cartBadge');
+      b.textContent = qty; b.classList.toggle('hidden', qty === 0);
+      document.getElementById('floatQty').textContent = qty;
+      document.getElementById('floatTotal').textContent = rp(tot);
+      document.getElementById('cartTotal').textContent = rp(tot);
+      document.getElementById('floatBar').classList.toggle('hidden', qty === 0);
+    }
+
+    function addCart(id, isPaket) {
+      const it = (isPaket ? data.paket : data.produk).find(x => x.id === id);
+      if (!it) return;
+      const ex = cart.find(c => c.id === id && c.isPaket === isPaket);
+      if (ex) ex.qty++; else cart.push({ id: it.id, nama: it.nama, harga: Number(it.harga) || 0, qty: 1, isPaket });
+      saveCart(); renderAll(); renderCartList(); toast(`${it.nama} masuk keranjang`);
+    }
+
+    function chgQty(id, isPaket, d) {
+      const i = cart.findIndex(c => c.id === id && c.isPaket === isPaket);
+      if (i < 0) return;
+      cart[i].qty += d;
+      if (cart[i].qty <= 0) cart.splice(i, 1);
+      saveCart(); renderAll(); renderCartList();
+    }
+
+    function clearCart() { cart = []; saveCart(); renderAll(); renderCartList(); toast('Keranjang dikosongkan'); }
+    function quickSchedule(j) { document.getElementById('cJadwal').value = j; openCart(); }
+
+    function renderCartList() {
+      document.getElementById('cartList').innerHTML = cart.length ? cart.map(c => `
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+          <div class="min-w-0 pr-2">
+            <p class="text-xs font-bold text-slate-900 truncate">${esc(c.nama)}</p>
+            <p class="text-[11px] text-slate-500">${rp(c.harga)} × ${c.qty} = <b class="text-[#ee4d2d]">${rp(c.harga * c.qty)}</b></p>
+          </div>
+          <div class="flex items-center bg-white border border-slate-200 rounded">
+            <button onclick="chgQty('${esc(c.id)}',${c.isPaket},-1)" class="w-7 h-7 font-bold">-</button>
+            <span class="px-2 text-xs font-extrabold">${c.qty}</span>
+            <button onclick="chgQty('${esc(c.id)}',${c.isPaket},1)" class="w-7 h-7 font-bold text-[#ee4d2d]">+</button>
+          </div>
+        </div>
+      `).join('') : `<p class="text-center text-xs text-slate-400 py-4">Keranjang kosong.</p>`;
+    }
+
+    function openCart() { renderCartList(); const s = document.getElementById('cartSheet'); s.classList.remove('hidden'); s.classList.add('flex'); }
+    function closeCart() { const s = document.getElementById('cartSheet'); s.classList.add('hidden'); s.classList.remove('flex'); }
+
+    function grabGPS() {
+      if (!navigator.geolocation) return toast('GPS tidak didukung');
+      navigator.geolocation.getCurrentPosition(p => {
+        document.getElementById('cMaps').value = `https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;
+        toast('Lokasi GPS terisi');
+      }, () => toast('Gagal ambil GPS'));
+    }
+
+    function buildMsg() {
+      const nama = document.getElementById('cNama').value.trim();
+      const hp = document.getElementById('cHp').value.trim();
+      const alamat = document.getElementById('cAlamat').value.trim();
+      const maps = document.getElementById('cMaps').value.trim();
+      const jadwal = document.getElementById('cJadwal').value;
+      const bayar = document.getElementById('cBayar').value;
+      const tot = cart.reduce((s, c) => s + c.qty * c.harga, 0);
+      let t = `Nama: ${nama}\nNo HP: ${hp}\nAlamat: ${alamat}\n`;
+      if (maps) t += `Maps: ${maps}\n`;
+      t += `Pesan:\n` + cart.map(c => `- ${c.nama} ${c.qty}`).join('\n') + `\nTotal: ${rp(tot)}\nPengiriman: ${jadwal}\nBayar: ${bayar}`;
+      return t;
+    }
+
+    function valid() {
+      if (!cart.length) return toast('Keranjang kosong'), false;
+      if (!document.getElementById('cNama').value.trim() || !document.getElementById('cHp').value.trim() || !document.getElementById('cAlamat').value.trim()) {
+        return toast('Lengkapi nama, HP, dan alamat'), false;
+      }
+      return true;
+    }
+
+    function sendWA() { if (valid()) window.open(`https://wa.me/${CFG.wa}?text=${encodeURIComponent(buildMsg())}`, '_blank'); }
+    function copyOrder() {
+      if (!valid()) return;
+      const ta = document.createElement('textarea'); ta.value = buildMsg(); document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Format pesanan disalin'); } catch {}
+      document.body.removeChild(ta);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('year').textContent = new Date().getFullYear();
+      try { cart = JSON.parse(localStorage.getItem(CFG.kCart) || '[]'); } catch { cart = []; }
+      saveCart();
+      // Render awal agar tidak pernah 0 produk saat fetch berjalan
+      applyData(DEMO, 'Memuat JSON...', false);
+      loadData(false);
+    });
+  </script>
+</body>
+</html>
