@@ -42,7 +42,7 @@
     <header class="sticky top-0 z-30 bg-gradient-to-r from-[#f53d2d] via-[#ee4d2d] to-[#ff6633] text-white px-3 pt-2.5 pb-2.5 shadow-md">
       <div class="flex items-center justify-between text-[10px] text-orange-100 mb-1.5 px-0.5">
         <span class="flex items-center gap-1 font-semibold">
-          <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+          <span id="syncDot" class="inline-block w-1.5 h-1.5 rounded-full bg-amber-300"></span>
           <span id="syncBadge">Memuat JSON...</span>
         </span>
         <span class="font-semibold">Gratis Ongkir Area Kras & Sekitarnya</span>
@@ -84,7 +84,13 @@
       </div>
     </section>
 
-    <!-- Promo Banner Slider / Subsidi Silang -->
+    <!-- Status / Diagnostik JSON -->
+    <div id="jsonAlert" class="hidden mx-2.5 mt-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-md px-3 py-2 text-[11px] flex items-center justify-between gap-2">
+      <span id="jsonAlertText" class="leading-snug"></span>
+      <button onclick="loadData(true)" class="bg-amber-900 text-white px-2.5 py-1 rounded text-[10px] font-bold shrink-0">Muat Ulang</button>
+    </div>
+
+    <!-- Promo Banner -->
     <section class="px-2.5 pt-2.5">
       <div class="bg-gradient-to-r from-[#1e293b] via-[#334155] to-[#b3240a] text-white rounded-md p-3 shadow-sm flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -100,7 +106,7 @@
       </div>
     </section>
 
-    <!-- Quick Icons (Shopee Style) -->
+    <!-- Quick Icons -->
     <section class="bg-white mt-2.5 px-3 py-3 border-y border-slate-200/70">
       <div class="grid grid-cols-5 gap-1.5 text-center">
         <button onclick="activeCat='Semua'; renderAll()" class="flex flex-col items-center gap-1 active:scale-95 transition">
@@ -126,7 +132,7 @@
       </div>
     </section>
 
-    <!-- Category Tabs Sticky -->
+    <!-- Category Tabs -->
     <div class="sticky top-[68px] z-20 bg-white border-b border-slate-200 px-3">
       <div id="catTabs" class="flex gap-4 overflow-x-auto no-scrollbar"></div>
     </div>
@@ -153,18 +159,18 @@
       <span id="prodCount" class="text-[10px] font-bold text-slate-400">0 produk</span>
     </div>
 
-    <!-- Produk Grid 2 Kolom Shopee -->
+    <!-- Produk Grid -->
     <section class="p-2 flex-1">
       <div id="prodGrid" class="grid grid-cols-2 gap-2"></div>
     </section>
 
     <!-- Footer -->
     <footer class="px-4 pt-4 pb-2 text-center text-[10px] text-slate-400 space-y-1">
-      <p id="footerSync">Membaca katalog-promo.json</p>
+      <p id="footerSync">Sumber: katalog-promo.json</p>
       <p>© <span id="year">2026</span> Cahaya Sembako • Checkout Cepat WhatsApp</p>
     </footer>
 
-    <!-- Floating Shopee Checkout Bar -->
+    <!-- Floating Checkout Bar -->
     <div id="floatBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white border-t border-slate-200 shadow-2xl">
       <div class="flex items-center h-14">
         <button onclick="openCart()" class="flex-1 h-full px-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
@@ -270,7 +276,7 @@
 
     const DEMO = {
       storeName: 'Cahaya Sembako',
-      tanggalUpdate: 'Hari Ini',
+      tanggalUpdate: '30 Desember 2026',
       strategiPromo: {
         targetNama: 'Paket Hemat Bulanan',
         hargaDiskon: 99000,
@@ -303,18 +309,32 @@
       clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add('hidden'), 2000);
     };
 
-    function applyData(obj, source) {
+    function setSyncStatus(label, ok) {
+      document.getElementById('syncBadge').textContent = label;
+      document.getElementById('footerSync').textContent = label;
+      const dot = document.getElementById('syncDot');
+      dot.className = `inline-block w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-300' : 'bg-amber-300'}`;
+    }
+
+    function setAlert(msg) {
+      const box = document.getElementById('jsonAlert');
+      if (!msg) return box.classList.add('hidden');
+      document.getElementById('jsonAlertText').textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function applyData(obj, source, isFallback = false) {
+      const raw = Array.isArray(obj) ? { produk: obj } : (obj || {});
       data = {
-        storeName: obj.storeName || 'Cahaya Sembako',
-        tanggalUpdate: obj.tanggalUpdate || 'Hari Ini',
-        strategiPromo: obj.strategiPromo || null,
-        produk: Array.isArray(obj.produk) ? obj.produk : [],
-        paket: Array.isArray(obj.paket) ? obj.paket : []
+        storeName: raw.storeName || 'Cahaya Sembako',
+        tanggalUpdate: raw.tanggalUpdate || 'Hari Ini',
+        strategiPromo: raw.strategiPromo || null,
+        produk: Array.isArray(raw.produk) ? raw.produk : [],
+        paket: Array.isArray(raw.paket) ? raw.paket : []
       };
       document.getElementById('storeName').textContent = data.storeName;
       document.getElementById('updateDateText').textContent = data.tanggalUpdate;
-      document.getElementById('syncBadge').textContent = source;
-      document.getElementById('footerSync').textContent = source;
+      setSyncStatus(source, !isFallback);
 
       if (data.strategiPromo?.targetNama) {
         document.getElementById('subsidyTitle').textContent = `${data.strategiPromo.targetNama} • ${rp(data.strategiPromo.hargaDiskon || 0)}`;
@@ -323,942 +343,112 @@
       renderAll();
     }
 
-    async function loadData() {
+    function buildCandidateUrls() {
       const qJson = new URLSearchParams(location.search).get('json');
-      const urls = qJson ? [qJson] : ['./katalog-promo.json', './harga.json'];
+      if (qJson) return [qJson];
+      const base = new URL('.', location.href).toString();
+      return [
+        new URL('katalog-promo.json', base).toString(),
+        new URL('harga.json', base).toString()
+      ];
+    }
+
+    async function loadData(showToast = false) {
+      const urls = buildCandidateUrls();
+      let lastErr = '';
       for (const u of urls) {
         try {
-          const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-          if (r.ok) {
-            const parsed = await r.json();
-            return applyData(parsed, `Sync ${u.replace('./', '')}`);
+          const sep = u.includes('?') ? '&' : '?';
+          const r = await fetch(`${u}${sep}v=${Date.now()}`, { cache: 'no-store' });
+          if (!r.ok) {
+            lastErr = `HTTP ${r.status} pada ${u}`;
+            continue;
           }
+          const parsed = await r.json();
+          setAlert('');
+          applyData(parsed, `Sync ${u.split('/').pop().split('?')[0]}`, false);
+          if (showToast) toast('JSON berhasil dimuat ulang');
+          return;
         } catch (err) {
-          console.warn('Gagal memuat', u, err);
+          lastErr = err?.message || 'Gagal parse/fetch JSON';
         }
       }
-      applyData(DEMO, 'Katalog Demo');
+      setAlert(`File katalog-promo.json belum terbaca (${lastErr}). Menampilkan katalog bawaan.`);
+      applyData(DEMO, 'Fallback Katalog', true);
     }
 
     function clearSearch() {
       document.getElementById('searchInput').value = '';
-      document.getElementById('clearSearchBtn').classList.add"footerSync">Siap sinkron dengan harga.json / katalog-promo.json</p>
-      <p>© <span id="year">2026</span> Cahaya Sembako • Checkout Cepat WhatsApp</p>
-    </footer>
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderAll();
+    }
 
-    <!-- Floating Shopee Checkout Bar -->
-    <div id="floatBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white border-t border-slate-200 shadow-2xl">
-      <div class="flex items-center h-14">
-        <button onclick="openCart()" class="flex-1 h-full px-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
-          <div class="flex items-center gap-2.5">
-            <span id="floatQty" class="bg-[#ee4d2d] text-white text-xs font-black px-2 py-0.5 rounded-full">0</span>
-            <div>
-              <p class="text-[10px] text-slate-500 leading-none">Total Keranjang</p>
-              <p id="floatTotal" class="text-sm font-black text-[#ee4d2d] leading-tight">Rp 0</p>
-            </div>
-          </div>
-          <span class="text-[11px] font-bold text-slate-600">Detail →</span>
-        </button>
-        <button onclick="openCart()" class="h-full px-5 bg-[#ee4d2d] hover:bg-[#d73211] text-white text-xs font-black uppercase tracking-wide transition active:scale-[0.99]">
-          Checkout
-        </button>
-      </div>
-    </div>
+    function setSort(mode) {
+      sortMode = mode;
+      ['default', 'price-asc', 'price-desc'].forEach(m => {
+        const el = document.getElementById('sort-' + m);
+        el.className = m === mode ? 'text-[#ee4d2d] font-extrabold' : 'text-slate-600';
+      });
+      renderAll();
+    }
 
-    <!-- Detail Modal -->
-    <div id="detailModal" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
-      <div class="bg-white w-full max-w-lg rounded-t-2xl overflow-hidden shadow-2xl sheet-anim">
-        <div id="detailHero" class="relative"></div>
-        <div class="p-4 space-y-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span id="detailCat" class="text-[10px] font-extrabold bg-shopee-50 text-[#ee4d2d] px-2 py-0.5 rounded-[2px] uppercase">Kategori</span>
-              <h3 id="detailName" class="font-extrabold text-base text-slate-900 mt-1">Nama Produk</h3>
-            </div>
-            <button onclick="closeDetail()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
-          </div>
-          <div class="flex items-baseline gap-2">
-            <span id="detailPrice" class="text-lg font-black text-[#ee4d2d]">Rp 0</span>
-            <span id="detailStrike" class="text-xs text-slate-400 line-through"></span>
-          </div>
-          <p id="detailDesc" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100"></p>
-          <button id="detailAddBtn" class="w-full bg-[#ee4d2d] hover:bg-[#d73211] text-white py-3 rounded-lg text-xs font-black uppercase tracking-wide shadow">
-            + Masukkan Keranjang
-          </button>
-        </div>
-      </div>
-    </div>
+    function thumb(item, isPaket, heightCls) {
+      const f = (item.foto || '').trim();
+      if (f) {
+        const src = /^https?:\/\//i.test(f) || f.startsWith('./') ? f : CFG.imgDir + f.replace(/^image\//i, '');
+        return `<img src="${src}" alt="${item.nama}" loading="lazy" onerror="this.outerHTML=thumbBox('${item.kategori||''}',${isPaket},'${heightCls}')" class="w-full ${heightCls} object-cover bg-slate-100">`;
+      }
+      return thumbBox(item.kategori || '', isPaket, heightCls);
+    }
 
-    <!-- Cart & Checkout WA Sheet -->
-    <div id="cartSheet" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
-      <div class="bg-white w-full max-w-lg rounded-t-2xl max-h-[92vh] flex flex-col shadow-2xl sheet-anim">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 class="font-extrabold text-sm text-slate-900">Keranjang & Checkout WA</h3>
-            <p class="text-[10px] text-slate-500">Format siap kirim ke admin Cahaya Sembako</p>
-          </div>
-          <button onclick="closeCart()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
-        </div>
-        <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-extrabold text-slate-800">Daftar Barang</span>
-              <button onclick="clearCart()" class="text-[11px] font-bold text-[#ee4d2d]">Kosongkan</button>
-            </div>
-            <div id="cartList" class="space-y-2"></div>
-          </div>
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <div class="grid grid-cols-2 gap-2">
-              <input id="cNama" type="text" placeholder="Nama Pemesan *" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
-              <input id="cHp" type="tel" placeholder="No. WA *" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
-            </div>
-            <textarea id="cAlamat" rows="2" placeholder="Alamat lengkap (RT/RW, Desa, Patokan) *" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]"></textarea>
-            <div class="flex gap-2">
-              <input id="cMaps" type="url" placeholder="Link Google Maps (opsional)" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
-              <button type="button" onclick="grabGPS()" class="bg-slate-100 hover:bg-slate-200 px-3 rounded-lg text-xs font-bold text-slate-700">📍 GPS</button>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <select id="cJadwal" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold">
-                <option value="Pagi">🌅 Pengiriman Pagi</option>
-                <option value="Sore">🌇 Pengiriman Sore</option>
-              </select>
-              <select id="cBayar" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold">
-                <option value="COD">💵 COD</option>
-                <option value="Lunas">🏦 Transfer / Lunas</option>
-              </select>
-            </div>
-          </div>
-          <div class="bg-shopee-50 border border-orange-200 rounded-xl p-3 flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700">Total Tagihan</span>
-            <span id="cartTotal" class="text-base font-black text-[#ee4d2d]">Rp 0</span>
-          </div>
-        </div>
-        <div class="p-3.5 border-t border-slate-100 grid grid-cols-2 gap-2">
-          <button onclick="copyOrder()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 py-2.5 rounded-lg text-xs font-bold">📋 Salin Format</button>
-          <button onclick="sendWA()" class="bg-[#ee4d2d] hover:bg-[#d73211] text-white py-2.5 rounded-lg text-xs font-black shadow">Kirim ke WA</button>
-        </div>
-      </div>
-    </div>
+    function thumbBox(cat, isPaket, heightCls) {
+      const ic = isPaket ? '🎁' : (EMOJI[cat] || '🛒');
+      return `<div class="w-full ${heightCls} bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 flex items-center justify-center text-4xl select-none">${ic}</div>`;
+    }
 
-    <!-- Admin Sync Sheet -->
-    <div id="adminSheet" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
-      <div class="bg-white w-full max-w-lg rounded-t-2xl max-h-[90vh] flex flex-col shadow-2xl sheet-anim">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="font-extrabold text-sm text-slate-900">Sync JSON & Admin Katalog</h3>
-          <button onclick="closeAdmin()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
-        </div>
-        <div id="adminLogin" class="p-5 space-y-3">
-          <input id="pinInput" type="password" placeholder="PIN Admin (default: 1234)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs outline-none">
-          <button onclick="doLogin()" class="w-full bg-[#ee4d2d] text-white py-2.5 rounded-lg text-xs font-black uppercase">Masuk Admin</button>
-        </div>
-        <div id="adminPanel" class="hidden p-4 overflow-y-auto space-y-3">
-          <div class="flex items-center justify-between bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 rounded-lg text-xs font-bold">
-            <span>✅ Admin Aktif</span>
-            <button onclick="doLogout()" class="underline">Keluar</button>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <label class="bg-[#ee4d2d] text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
-              📂 Upload JSON
-              <input type="file" accept=".json" onchange="uploadJson(event)" class="hidden">
-            </label>
-            <button onclick="applyJson()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg">⚡ Terapkan</button>
-            <button onclick="exportJson()" class="bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg">⬇️ Unduh</button>
-            <button onclick="clearOverride()" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg">Reset</button>
-          </div>
-          <textarea id="jsonBox" rows="6" class="w-full bg-slate-900 text-emerald-300 font-mono text-[11px] rounded-xl p-3 outline-none"></textarea>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <h4 class="text-xs font-extrabold text-slate-800">Pemetaan Foto Manual (Folder <code>./image/</code> atau URL)</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <select id="photoSelect" class="sm:col-span-2 bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none"></select>
-              <input id="photoFileInput" type="text" placeholder="beras-5kg.jpg" class="bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none">
-            </div>
-            <div class="flex gap-2">
-              <button onclick="savePhotoMap()" class="flex-1 bg-[#ee4d2d] hover:bg-[#d73211] text-white py-2 rounded-lg text-xs font-extrabold">Simpan Foto</button>
-              <button onclick="removePhotoMap()" class="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold">Hapus</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    function qtyOf(id, isPaket) {
+      return cart.find(c => c.id === id && c.isPaket === isPaket)?.qty || 0;
+    }
 
-    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900/95 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl whitespace-nowrap"></div>
-  </div>
+    function renderAll() {
+      const rawQ = document.getElementById('searchInput').value || '';
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !rawQ);
+      const q = rawQ.toLowerCase().trim();
 
-  <script>
-    const CFG = {
-      wa: '6281234567890',
-      pin: '1234',
-      imgDir: './image/',
-      kCart: 'cs_shopee_cart_v1',
-      kJson: 'cs_shopee_json_v1',
-      kAuth: 'cs_shopee_auth_v1',
-      kPhotos: 'cs_shopee_photos_v1'
-    };
+      const cats = ['Semua', 'Paket Hemat', ...new Set(data.produk.map(p => p.kategori).filter(Boolean))];
+      document.getElementById('catTabs').innerHTML = cats.map(c => `
+        <button onclick="activeCat='${c}'; renderAll()" class="py-2.5 text-xs whitespace-nowrap border-b-2 transition ${activeCat === c ? 'border-[#ee4d2d] text-[#ee4d2d] font-extrabold' : 'border-transparent text-slate-600 font-semibold'}">${c}</button>
+      `).join('');
 
-    const DEMOs bar di bawah slider -->
-        <div class="bg-slate-900 border-b border-slate-800">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-map-location-dot"></i>
-                        </div>
-                        <div>
-                            <div class="text-xl font-extrabold text-white" id="statKecamatan">—</div>
-                            <div class="text-[11px] text-slate-500">Kecamatan Terdaftar</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-users"></i>
-                        </div>
-                        <div>
-                            <div class="text-xl font-extrabold text-white">12.500+</div>
-                            <div class="text-[11px] text-slate-500">Petani &amp; Pekerja</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-hand-holding-dollar"></i>
-                        </div>
-                        <div>
-                            <div class="text-xl font-extrabold text-white">100%</div>
-                            <div class="text-[11px] text-slate-500">Gratis Sepenuhnya</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-bolt"></i>
-                        </div>
-                        <div>
-                            <div class="text-xl font-extrabold text-white">Real-time</div>
-                            <div class="text-[11px] text-slate-500">Via WA &amp; Facebook</div>
-                        </div>
-                    </div>
+      const pakets = data.paket.filter(pk => !q || pk.nama.toLowerCase().includes(q) || (pk.isi || '').toLowerCase().includes(q));
+      const pSec = document.getElementById('paketSection');
+      if ((activeCat === 'Semua' || activeCat === 'Paket Hemat') && pakets.length) {
+        pSec.classList.remove('hidden');
+        document.getElementById('paketRail').innerHTML = pakets.map(pk => {
+          const disc = pk.hargaCoret && pk.hargaCoret > pk.harga ? Math.round(((pk.hargaCoret - pk.harga) / pk.hargaCoret) * 100) : 0;
+          return `
+            <div class="w-36 shrink-0 bg-white border border-slate-100 rounded-sm overflow-hidden shadow-xs relative flex flex-col justify-between">
+              ${disc > 0 ? `<span class="absolute top-1.5 right-1.5 z-10 bg-[#ffe97a] text-[#d73211] text-[10px] font-black px-1.5 py-0.5 rounded-[2px]">-${disc}%</span>` : ''}
+              <div onclick="openDetail('${pk.id}', true)" class="cursor-pointer">
+                ${thumb(pk, true, 'h-28')}
+                <div class="p-2">
+                  <p class="text-[11px] font-bold text-slate-800 line-clamp-1">${pk.nama}</p>
+                  <p class="text-xs font-black text-[#ee4d2d] mt-0.5">${rp(pk.harga)}</p>
+                  ${pk.hargaCoret ? `<p class="text-[10px] text-slate-400 line-through">${rp(pk.hargaCoret)}</p>` : ''}
                 </div>
-            </div>
-        </div>
-    </section>
+              </div>
+              <div class="px-2 pb-2">${qtyBtn(pk.id, true, 10)}</div>
+            </div>`;
+        }).join('');
+      } else {
+        pSec.classList.add('hidden');
+      }
 
-    <!-- ========== DIREKTORI ========== -->
-    <section id="direktori" class="py-14 sm:py-16 border-b border-slate-800/60 bg-slate-900/40">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="text-center mb-8">
-                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">Direktori</span>
-                <h2 class="text-2xl sm:text-3xl font-bold text-white mt-3">Grup WhatsApp &amp; Facebook Wilayah</h2>
-                <p class="text-slate-400 text-sm mt-2 max-w-lg mx-auto">Cari kecamatan atau kabupaten, lalu gabung grup tenaga kerja pertanian setempat.</p>
-            </div>
+      let prods = data.produk.filter(p =>
+        (activeCat === 'Semua' || p.kategori === activeCat) &&
+        (!q || p.nama.toLowerCase().includes(q) || (p.kategori || '').toLowerCase().includes(q))
+      );
+      if (sortMode === 'price-asc') prods.sort((a, b) => a.harga - b.harga);
+      if (sortMode === 'price-desc') prods.sort((a, b) => b.harga - a.harga);
 
-            <div id="searchBox" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-6 shadow-xl">
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-500">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input type="search" id="regionSearch" autocomplete="off"
-                        placeholder="Cari kecamatan atau kabupaten (contoh: Pare, Kediri, Malang...)"
-                        class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm font-medium transition">
-                </div>
-                <div class="flex flex-wrap items-center gap-2 mt-3">
-                    <span class="text-xs text-slate-500 font-medium mr-1">Filter:</span>
-                    <div id="filterButtons" class="flex flex-wrap gap-2"></div>
-                    <span id="resultCount" class="ml-auto text-xs text-emerald-400 font-semibold"></span>
-                </div>
-            </div>
-
-            <div id="loadingState" class="flex flex-col items-center justify-center py-16">
-                <div class="spinner mb-4"></div>
-                <p class="text-slate-400 text-sm">Memuat data wilayah...</p>
-            </div>
-
-            <div id="regionContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-
-            <div id="noRegionResult" class="hidden text-center py-14 bg-slate-900 border border-slate-800 rounded-2xl mt-4">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center mb-4">
-                    <i class="fa-solid fa-seedling text-slate-500 text-2xl"></i>
-                </div>
-                <h3 class="text-white font-bold text-lg" id="emptyTitle">Wilayah Belum Tersedia</h3>
-                <p class="text-slate-400 text-sm mt-1.5 max-w-md mx-auto" id="emptyDesc">Belum ada data wilayah. Data akan muncul otomatis setelah regions.json diisi.</p>
-                <a href="https://wa.me/6285655533201?text=Halo%20Admin%20TaniKerja%2C%20saya%20ingin%20membuka%20grup%20baru"
-                   target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-2 mt-5 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-emerald-900/30">
-                    <i class="fa-brands fa-whatsapp text-lg"></i> Buka Grup Wilayah Baru
-                </a>
-            </div>
-
-            <div id="errorState" class="hidden text-center py-14 bg-slate-900 border border-red-900/40 rounded-2xl mt-4">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
-                    <i class="fa-solid fa-triangle-exclamation text-red-400 text-2xl"></i>
-                </div>
-                <h3 class="text-white font-bold text-lg">Gagal Memuat Data</h3>
-                <p class="text-slate-400 text-sm mt-1.5 max-w-md mx-auto">File <code class="text-emerald-400">regions.json</code> tidak ditemukan. Pastikan file ada di folder yang sama.</p>
-                <button onclick="loadRegions()" class="inline-flex items-center gap-2 mt-5 bg-slate-800 hover:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition">
-                    <i class="fa-solid fa-rotate-right"></i> Coba Lagi
-                </button>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== PEKERJA TERVERIFIKASI ========== -->
-    <section id="pekerja" class="py-14 sm:py-16 border-b border-slate-800/60">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="text-center mb-8">
-                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">Pekerja &amp; Kelompok</span>
-                <h2 class="text-2xl sm:text-3xl font-bold text-white mt-3">Daftar Pekerja Terverifikasi</h2>
-                <p class="text-slate-400 text-sm mt-2 max-w-lg mx-auto">Cari pekerja/kelompok terverifikasi berdasarkan <strong class="text-emerald-400">nomor kartu (RESI)</strong>, nama, alamat, atau wilayah.</p>
-            </div>
-
-            <div id="pekerjaSearchBox" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-6 shadow-xl">
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-500">
-                        <i class="fa-solid fa-id-card"></i>
-                    </span>
-                    <input type="search" id="pekerjaSearch" autocomplete="off"
-                        placeholder="Cari nomor kartu, nama, alamat, atau wilayah (contoh: TK-2026-001, Krajan, Pare...)"
-                        class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm font-medium transition">
-                </div>
-                <div class="flex flex-wrap items-center gap-2 mt-3">
-                    <span class="text-xs text-slate-500 font-medium mr-1">Tipe:</span>
-                    <div id="pekerjaFilterButtons" class="flex flex-wrap gap-2">
-                        <button type="button" data-filter="" class="pekerja-filter-btn active px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-white transition hover:bg-emerald-600">Semua</button>
-                        <button type="button" data-filter="individu" class="pekerja-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-300 transition hover:bg-emerald-600 hover:text-white">Individu</button>
-                        <button type="button" data-filter="kelompok" class="pekerja-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-300 transition hover:bg-emerald-600 hover:text-white">Kelompok</button>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 mt-2">
-                    <span class="text-xs text-slate-500 font-medium mr-1">Wilayah:</span>
-                    <div id="pekerjaKabFilterButtons" class="flex flex-wrap gap-2"></div>
-                    <span id="pekerjaResultCount" class="ml-auto text-xs text-emerald-400 font-semibold"></span>
-                </div>
-            </div>
-
-            <div id="pekerjaLoading" class="flex flex-col items-center justify-center py-16">
-                <div class="spinner mb-4"></div>
-                <p class="text-slate-400 text-sm">Memuat data pekerja...</p>
-            </div>
-
-            <div id="pekerjaContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-
-            <div id="pekerjaNoResult" class="hidden text-center py-14 bg-slate-900 border border-slate-800 rounded-2xl mt-4">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center mb-4">
-                    <i class="fa-solid fa-user-check text-slate-500 text-2xl"></i>
-                </div>
-                <h3 class="text-white font-bold text-lg" id="pekerjaEmptyTitle">Pekerja Belum Tersedia</h3>
-                <p class="text-slate-400 text-sm mt-1.5 max-w-md mx-auto" id="pekerjaEmptyDesc">Belum ada data pekerja terverifikasi. Data akan muncul setelah pekerja.json diisi.</p>
-                <a href="https://wa.me/6285655533201?text=Halo%20Admin%20TaniKerja%2C%20saya%20ingin%20daftar%20sebagai%20pekerja%20terverifikasi"
-                   target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-2 mt-5 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-emerald-900/30">
-                    <i class="fa-brands fa-whatsapp text-lg"></i> Daftar Sebagai Pekerja
-                </a>
-            </div>
-
-            <div id="pekerjaError" class="hidden text-center py-14 bg-slate-900 border border-red-900/40 rounded-2xl mt-4">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
-                    <i class="fa-solid fa-triangle-exclamation text-red-400 text-2xl"></i>
-                </div>
-                <h3 class="text-white font-bold text-lg">Gagal Memuat Data</h3>
-                <p class="text-slate-400 text-sm mt-1.5 max-w-md mx-auto">File <code class="text-emerald-400">pekerja.json</code> tidak ditemukan. Pastikan file ada di folder yang sama.</p>
-                <button onclick="loadPekerja()" class="inline-flex items-center gap-2 mt-5 bg-slate-800 hover:bg-slate-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition">
-                    <i class="fa-solid fa-rotate-right"></i> Coba Lagi
-                </button>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== CARA KERJA ========== -->
-    <section id="cara-kerja" class="py-16 sm:py-20">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-2xl mx-auto mb-12">
-                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">Alur Sederhana</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">Bagaimana Cara Kerjanya?</h2>
-                <p class="text-slate-400 text-sm sm:text-base mt-2">Mudah digunakan petani senior maupun buruh tani harian — tanpa proses rumit.</p>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-7 relative overflow-hidden">
-                    <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full"></div>
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg mb-5">01</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Pilih Wilayah Anda</h3>
-                    <p class="text-slate-400 text-sm leading-relaxed">Cari kabupaten atau kecamatan di direktori. Masuk ke grup lokal yang tepat sesuai kebutuhan lapangan.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-7 relative overflow-hidden">
-                    <div class="absolute top-0 right-0 w-24 h-24 bg-teal-500/5 rounded-bl-full"></div>
-                    <div class="w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-lg mb-5">02</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Gabung Grup WA / FB</h3>
-                    <p class="text-slate-400 text-sm leading-relaxed">Klik tombol WhatsApp atau Facebook untuk masuk ke ruang komunikasi yang dipandu admin lokal terverifikasi.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-7 relative overflow-hidden">
-                    <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full"></div>
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg mb-5">03</div>
-                    <h3 class="text-lg font-bold text-white mb-2">Pasang Lowongan &amp; Kerja</h3>
-                    <p class="text-slate-400 text-sm leading-relaxed">Petani post kebutuhan tenaga (panen, tanam, pupuk). Pekerja langsung merespons via chat.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== KEUNGGULAN ========== -->
-    <section id="fitur" class="py-16 sm:py-20 bg-slate-900/40 border-t border-slate-800/60">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-2xl mx-auto mb-12">
-                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">Keunggulan</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">Kenapa Memilih TaniKerja?</h2>
-                <p class="text-slate-400 text-sm sm:text-base mt-2">Solusi modern yang menggabungkan kemudahan web dengan kebiasaan komunikasi di lapangan.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/30 transition">
-                    <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-4"><i class="fa-solid fa-bolt text-lg"></i></div>
-                    <h3 class="font-bold text-white mb-1.5">Super Cepat &amp; Ringan</h3>
-                    <p class="text-xs text-slate-400 leading-relaxed">Terbuka sangat cepat bahkan di jaringan seluler pedesaan.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-teal-500/30 transition">
-                    <div class="w-11 h-11 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center mb-4"><i class="fa-solid fa-shield-halved text-lg"></i></div>
-                    <h3 class="font-bold text-white mb-1.5">Aman &amp; Terkelola</h3>
-                    <p class="text-xs text-slate-400 leading-relaxed">Setiap grup dikelola mandor lokal untuk cegah spam &amp; penipuan.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/30 transition">
-                    <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-4"><i class="fa-solid fa-comments text-lg"></i></div>
-                    <h3 class="font-bold text-white mb-1.5">Langsung Negosiasi</h3>
-                    <p class="text-xs text-slate-400 leading-relaxed">Tawar upah &amp; jadwal kerja langsung via WhatsApp atau Facebook.</p>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-teal-500/30 transition">
-                    <div class="w-11 h-11 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center mb-4"><i class="fa-solid fa-hand-holding-dollar text-lg"></i></div>
-                    <h3 class="font-bold text-white mb-1.5">100% Gratis</h3>
-                    <p class="text-xs text-slate-400 leading-relaxed">Tanpa potongan upah atau biaya pendaftaran.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== FOOTER ========== -->
-    <footer class="border-t border-slate-800 py-10 text-slate-400 text-sm">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30">
-                    <i class="fa-solid fa-seedling"></i>
-                </div>
-                <div>
-                    <div class="text-white font-bold">TaniKita</div>
-                    <div class="text-xs text-slate-500">Menghubungkan petani dan pekerja Indonesia</div>
-                </div>
-            </div>
-            <div class="text-xs text-slate-500">&copy; 2026 TaniKerja Indonesia</div>
-            <div class="flex items-center gap-3">
-                <a href="https://wa.me/6285655533201" target="_blank" rel="noopener" aria-label="WhatsApp"
-                   class="w-9 h-9 rounded-full bg-slate-800 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition">
-                    <i class="fa-brands fa-whatsapp"></i>
-                </a>
-
-            </div>
-        </div>
-    </footer>
-
-    <script>
-        // ============================================================
-        // SLIDER — data dari slides.json
-        // ============================================================
-        let SLIDES = [];
-        let currentSlide = 0;
-        let slideTimer = null;
-        let progressTimer = null;
-        const SLIDE_DURATION = 5500; // ms
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-        }
-        function escapeAttr(str) {
-            if (!str) return '';
-            return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-        }
-
-        function buildSlider() {
-            const container = document.getElementById('slidesContainer');
-            const dotsEl = document.getElementById('sliderDots');
-            if (!SLIDES.length) {
-                // Fallback jika slides.json kosong
-                container.innerHTML =
-                    '<div class="slide active" style="background:#0f172a">' +
-                    '<div class="slide-overlay"></div>' +
-                    '<div class="slide-content"><div class="max-w-6xl mx-auto px-4 sm:px-6 w-full">' +
-                    '<h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white max-w-xl leading-tight">TaniKita</h1>' +
-                    '<p class="mt-3 text-slate-300 max-w-md">Portal penghubung petani &amp; pekerja pertanian</p>' +
-                    '</div></div></div>';
-                return;
-            }
-
-            container.innerHTML = SLIDES.map(function (s, i) {
-                const isExternal = s.buttonLink && (s.buttonLink.startsWith('http') || s.buttonLink.startsWith('https'));
-                const btnAttrs = isExternal
-                    ? 'href="' + escapeAttr(s.buttonLink) + '" target="_blank" rel="noopener"'
-                    : 'href="' + escapeAttr(s.buttonLink || '#direktori') + '"';
-                return (
-                    '<div class="slide' + (i === 0 ? ' active' : '') + '" data-index="' + i + '">' +
-                    '<img src="' + escapeAttr(s.image) + '" alt="' + escapeAttr(s.title || '') + '" loading="' + (i === 0 ? 'eager' : 'lazy') + '">' +
-                    '<div class="slide-overlay"></div>' +
-                    '<div class="slide-content"><div class="max-w-6xl mx-auto px-4 sm:px-6 w-full">' +
-                    '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold mb-4">' +
-                    '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> TaniKita</div>' +
-                    '<h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white max-w-xl leading-tight drop-shadow-lg">' +
-                    escapeHtml(s.title || '') + '</h1>' +
-                    '<p class="mt-3 text-base sm:text-lg text-slate-200 max-w-md leading-relaxed drop-shadow">' +
-                    escapeHtml(s.subtitle || '') + '</p>' +
-                    (s.buttonText
-                        ? '<a ' + btnAttrs + ' class="inline-flex items-center gap-2 mt-6 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-emerald-900/40 transition">' +
-                          escapeHtml(s.buttonText) + ' <i class="fa-solid fa-arrow-right text-xs"></i></a>'
-                        : '') +
-                    '</div></div></div>'
-                );
-            }).join('');
-
-            dotsEl.innerHTML = SLIDES.map(function (_, i) {
-                return '<button class="slider-dot' + (i === 0 ? ' active' : '') + '" data-index="' + i + '" aria-label="Slide ' + (i + 1) + '"></button>';
-            }).join('');
-
-            dotsEl.querySelectorAll('.slider-dot').forEach(function (dot) {
-                dot.addEventListener('click', function () {
-                    goToSlide(parseInt(dot.dataset.index, 10));
-                });
-            });
-
-            currentSlide = 0;
-            startAutoplay();
-        }
-
-        function goToSlide(index) {
-            const slides = document.querySelectorAll('.slide');
-            const dots = document.querySelectorAll('.slider-dot');
-            if (!slides.length) return;
-            slides[currentSlide].classList.remove('active');
-            if (dots[currentSlide]) dots[currentSlide].classList.remove('active');
-            currentSlide = (index + slides.length) % slides.length;
-            slides[currentSlide].classList.add('active');
-            if (dots[currentSlide]) dots[currentSlide].classList.add('active');
-            startAutoplay();
-        }
-
-        function nextSlide() { goToSlide(currentSlide + 1); }
-        function prevSlide() { goToSlide(currentSlide - 1); }
-
-        function startAutoplay() {
-            clearInterval(slideTimer);
-            clearInterval(progressTimer);
-            const bar = document.getElementById('sliderProgress');
-            let progress = 0;
-            bar.style.width = '0%';
-            const step = 50;
-            progressTimer = setInterval(function () {
-                progress += (step / SLIDE_DURATION) * 100;
-                bar.style.width = Math.min(progress, 100) + '%';
-            }, step);
-            slideTimer = setInterval(nextSlide, SLIDE_DURATION);
-        }
-
-        document.getElementById('sliderNext').addEventListener('click', nextSlide);
-        document.getElementById('sliderPrev').addEventListener('click', prevSlide);
-
-        // Pause on hover
-        document.getElementById('sliderWrap').addEventListener('mouseenter', function () {
-            clearInterval(slideTimer);
-            clearInterval(progressTimer);
-        });
-        document.getElementById('sliderWrap').addEventListener('mouseleave', startAutoplay);
-
-        async function loadSlides() {
-            try {
-                const res = await fetch('slides.json?t=' + Date.now(), { cache: 'no-store' });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                SLIDES = Array.isArray(data) ? data.filter(function (s) { return s && s.image; }) : [];
-            } catch (e) {
-                console.warn('slides.json tidak ditemukan, pakai fallback:', e);
-                SLIDES = [];
-            }
-            buildSlider();
-        }
-
-        // ============================================================
-        // REGIONS — data dari regions.json
-        // ============================================================
-        let REGIONS = [];
-        let currentFilter = '';
-
-        const container = document.getElementById('regionContainer');
-        const noResultEl = document.getElementById('noRegionResult');
-        const errorStateEl = document.getElementById('errorState');
-        const loadingStateEl = document.getElementById('loadingState');
-        const searchBoxEl = document.getElementById('searchBox');
-        const resultCountEl = document.getElementById('resultCount');
-        const searchInput = document.getElementById('regionSearch');
-        const filterButtonsEl = document.getElementById('filterButtons');
-        const emptyTitle = document.getElementById('emptyTitle');
-        const emptyDesc = document.getElementById('emptyDesc');
-
-        function badgeClass(kab) {
-            const k = (kab || '').toLowerCase();
-            if (k.includes('malang') || k.includes('banyuwangi')) return 'bg-teal-500/10 text-teal-400 border-teal-500/20';
-            return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-        }
-        function iconClass(kab) {
-            const k = (kab || '').toLowerCase();
-            if (k.includes('malang') || k.includes('banyuwangi')) return 'text-teal-400';
-            return 'text-emerald-400';
-        }
-
-        function createCard(r) {
-            const tags = Array.isArray(r.tags) ? r.tags : [];
-            const tagsHtml = tags.map(function (t) {
-                return '<span class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md">' + escapeHtml(t) + '</span>';
-            }).join('');
-            const fbBtn = r.fb
-                ? '<a href="' + escapeAttr(r.fb) + '" target="_blank" rel="noopener" class="bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white font-semibold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0" title="Grup Facebook"><i class="fa-brands fa-facebook-f text-sm"></i></a>'
-                : '';
-            const waBtn = r.wa
-                ? '<a href="' + escapeAttr(r.wa) + '" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition shadow-lg shadow-emerald-900/30 flex items-center gap-1.5 shrink-0"><i class="fa-brands fa-whatsapp text-sm"></i> Gabung WA</a>'
-                : '';
-            return (
-                '<article class="region-card bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between">' +
-                '<div>' +
-                '<div class="flex items-center justify-between mb-3 gap-2">' +
-                '<span class="badge-kab font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ' + badgeClass(r.kabupaten) + '">Kab. ' + escapeHtml(r.kabupaten) + '</span>' +
-                '<span class="text-xs text-slate-400 flex items-center gap-1 shrink-0"><i class="fa-solid fa-users ' + iconClass(r.kabupaten) + '"></i> ' + escapeHtml(r.anggota || '0') + ' Anggota</span>' +
-                '</div>' +
-                '<h3 class="text-lg sm:text-xl font-bold text-white">Kecamatan ' + escapeHtml(r.kecamatan) + '</h3>' +
-                '<p class="text-xs text-slate-400 mt-1.5 leading-relaxed">' + escapeHtml(r.deskripsi || '') + '</p>' +
-                '<div class="mt-3.5 flex flex-wrap gap-1.5">' + tagsHtml + '</div>' +
-                '</div>' +
-                '<div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between gap-2">' +
-                '<span class="text-[11px] ' + iconClass(r.kabupaten) + ' font-medium flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> Admin Terverifikasi</span>' +
-                '<div class="flex items-center gap-2">' + fbBtn + waBtn + '</div>' +
-                '</div></article>'
-            );
-        }
-
-        function buildFilterButtons() {
-            const kabSet = new Set();
-            REGIONS.forEach(function (r) { if (r.kabupaten) kabSet.add(r.kabupaten); });
-            const kabList = Array.from(kabSet).sort();
-            let html = '<button type="button" data-filter="" class="filter-btn active px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-white transition hover:bg-emerald-600">Semua</button>';
-            kabList.forEach(function (kab) {
-                html += '<button type="button" data-filter="' + escapeAttr(kab.toLowerCase()) + '" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-300 transition hover:bg-emerald-600 hover:text-white">Kab. ' + escapeHtml(kab) + '</button>';
-            });
-            filterButtonsEl.innerHTML = html;
-            filterButtonsEl.querySelectorAll('.filter-btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    filterButtonsEl.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active', 'text-white'); });
-                    btn.classList.add('active', 'text-white');
-                    currentFilter = btn.dataset.filter || '';
-                    if (currentFilter) searchInput.value = '';
-                    applySearchAndFilter();
-                });
-            });
-        }
-
-        function render(list) {
-            container.innerHTML = list.map(createCard).join('');
-            const count = list.length;
-            if (REGIONS.length === 0) {
-                noResultEl.classList.remove('hidden');
-                emptyTitle.textContent = 'Wilayah Belum Tersedia';
-                emptyDesc.textContent = 'Belum ada data wilayah. Data akan muncul otomatis setelah regions.json diisi.';
-                resultCountEl.textContent = '';
-            } else if (count === 0) {
-                noResultEl.classList.remove('hidden');
-                emptyTitle.textContent = 'Wilayah Tidak Ditemukan';
-                emptyDesc.textContent = 'Kecamatan yang dicari belum terdaftar. Coba kata kunci lain atau daftarkan wilayah baru.';
-                resultCountEl.textContent = 'Tidak ada wilayah ditemukan';
-            } else {
-                noResultEl.classList.add('hidden');
-                resultCountEl.textContent = 'Menampilkan ' + count + ' wilayah';
-            }
-        }
-
-        function applySearchAndFilter() {
-            const term = searchInput.value.toLowerCase().trim();
-            const filtered = REGIONS.filter(function (r) {
-                const haystack = ((r.kecamatan || '') + ' ' + (r.kabupaten || '') + ' jawa timur ' + (Array.isArray(r.tags) ? r.tags.join(' ') : '')).toLowerCase();
-                const matchSearch = !term || haystack.indexOf(term) !== -1;
-                const matchFilter = !currentFilter || (r.kabupaten || '').toLowerCase().indexOf(currentFilter) !== -1;
-                return matchSearch && matchFilter;
-            });
-            render(filtered);
-        }
-
-        function showLoading() {
-            loadingStateEl.classList.remove('hidden');
-            searchBoxEl.classList.add('hidden');
-            noResultEl.classList.add('hidden');
-            errorStateEl.classList.add('hidden');
-            container.innerHTML = '';
-        }
-        function showError() {
-            loadingStateEl.classList.add('hidden');
-            searchBoxEl.classList.add('hidden');
-            noResultEl.classList.add('hidden');
-            errorStateEl.classList.remove('hidden');
-            container.innerHTML = '';
-            document.getElementById('statKecamatan').textContent = '—';
-        }
-        function showData() {
-            loadingStateEl.classList.add('hidden');
-            errorStateEl.classList.add('hidden');
-            if (REGIONS.length === 0) {
-                searchBoxEl.classList.add('hidden');
-                noResultEl.classList.remove('hidden');
-                emptyTitle.textContent = 'Wilayah Belum Tersedia';
-                emptyDesc.textContent = 'Belum ada data wilayah. Data akan muncul otomatis setelah regions.json diisi.';
-                document.getElementById('statKecamatan').textContent = '0';
-            } else {
-                searchBoxEl.classList.remove('hidden');
-                noResultEl.classList.add('hidden');
-                document.getElementById('statKecamatan').textContent = REGIONS.length + '+';
-                buildFilterButtons();
-                applySearchAndFilter();
-            }
-        }
-
-        async function loadRegions() {
-            showLoading();
-            try {
-                const res = await fetch('regions.json?t=' + Date.now(), { cache: 'no-store' });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                REGIONS = Array.isArray(data)
-                    ? data.filter(function (item) { return item && item.kecamatan && item.kabupaten; })
-                    : [];
-                showData();
-            } catch (err) {
-                console.error('Gagal memuat regions.json:', err);
-                REGIONS = [];
-                showError();
-            }
-        }
-
-        searchInput.addEventListener('input', applySearchAndFilter);
-        document.getElementById('menuBtn').addEventListener('click', function () {
-            document.getElementById('mobileMenu').classList.toggle('hidden');
-        });
-        document.querySelectorAll('#mobileMenu a').forEach(function (link) {
-            link.addEventListener('click', function () {
-                document.getElementById('mobileMenu').classList.add('hidden');
-            });
-        });
-
-        // ============================================================
-        // PEKERJA — data dari pekerja.json
-        // ============================================================
-        let PEKERJA = [];
-        let currentPekerjaFilter = '';
-        let currentPekerjaKabFilter = '';
-
-        const pekerjaContainer = document.getElementById('pekerjaContainer');
-        const pekerjaNoResult = document.getElementById('pekerjaNoResult');
-        const pekerjaError = document.getElementById('pekerjaError');
-        const pekerjaLoading = document.getElementById('pekerjaLoading');
-        const pekerjaSearchBox = document.getElementById('pekerjaSearchBox');
-        const pekerjaResultCount = document.getElementById('pekerjaResultCount');
-        const pekerjaSearchInput = document.getElementById('pekerjaSearch');
-        const pekerjaFilterButtons = document.getElementById('pekerjaFilterButtons');
-        const pekerjaKabFilterButtons = document.getElementById('pekerjaKabFilterButtons');
-        const pekerjaEmptyTitle = document.getElementById('pekerjaEmptyTitle');
-        const pekerjaEmptyDesc = document.getElementById('pekerjaEmptyDesc');
-
-        function createPekerjaCard(p) {
-            const isKelompok = (p.tipe || '').toLowerCase() === 'kelompok';
-            const tipeBadge = isKelompok
-                ? '<span class="badge-kab font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border bg-teal-500/10 text-teal-400 border-teal-500/20">Kelompok</span>'
-                : '<span class="badge-kab font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">Individu</span>';
-            const anggotaText = isKelompok && p.anggota
-                ? '<span class="text-xs text-slate-400 flex items-center gap-1 shrink-0"><i class="fa-solid fa-users text-teal-400"></i> ' + escapeHtml(String(p.anggota)) + ' Anggota</span>'
-                : (p.pengalaman
-                    ? '<span class="text-xs text-slate-400 flex items-center gap-1 shrink-0"><i class="fa-solid fa-clock text-emerald-400"></i> ' + escapeHtml(p.pengalaman) + '</span>'
-                    : '');
-            const tags = Array.isArray(p.keahlian) ? p.keahlian : [];
-            const tagsHtml = tags.map(function (t) {
-                return '<span class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md">' + escapeHtml(t) + '</span>';
-            }).join('');
-            const nomer = String(p.nomer || p.nomor || '').replace(/\D/g, '');
-            const waLink = nomer
-                ? 'https://wa.me/' + nomer + '?text=' + encodeURIComponent('Halo, saya dari TaniKita. Tertarik menggunakan jasa Anda.')
-                : '';
-            const waBtn = waLink
-                ? '<a href="' + escapeAttr(waLink) + '" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition shadow-lg shadow-emerald-900/30 flex items-center gap-1.5 shrink-0"><i class="fa-brands fa-whatsapp text-sm"></i> Hubungi WA</a>'
-                : '';
-            const kartu = p.nomor_kartu || p.resi || p.kartu || '';
-            const kartuHtml = kartu
-                ? '<div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-emerald-500/30">' +
-                  '<i class="fa-solid fa-id-card text-emerald-400 text-xs"></i>' +
-                  '<span class="text-[11px] text-slate-500 uppercase tracking-wider">No. Kartu</span>' +
-                  '<span class="text-sm font-bold text-emerald-400 font-mono tracking-wide">' + escapeHtml(kartu) + '</span>' +
-                  '</div>'
-                : '';
-            const nomerDisplay = nomer
-                ? '<span class="text-[11px] text-slate-400 font-mono">+' + escapeHtml(nomer) + '</span>'
-                : '';
-            return (
-                '<article class="region-card bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between">' +
-                '<div>' +
-                '<div class="flex items-center justify-between mb-3 gap-2">' +
-                tipeBadge + anggotaText +
-                '</div>' +
-                '<h3 class="text-lg sm:text-xl font-bold text-white">' + escapeHtml(p.nama || '') + '</h3>' +
-                '<p class="text-xs text-slate-400 mt-1 flex items-center gap-1"><i class="fa-solid fa-map-marker-alt text-emerald-500/80"></i> Kec. ' + escapeHtml(p.kecamatan || '') + ', Kab. ' + escapeHtml(p.kabupaten || '') + '</p>' +
-                (p.alamat
-                    ? '<p class="text-xs text-slate-500 mt-1 flex items-start gap-1.5"><i class="fa-solid fa-location-dot text-slate-500 mt-0.5 shrink-0"></i> <span>' + escapeHtml(p.alamat) + '</span></p>'
-                    : '') +
-                kartuHtml +
-                '<p class="text-xs text-slate-400 mt-2 leading-relaxed">' + escapeHtml(p.deskripsi || '') + '</p>' +
-                '<div class="mt-3.5 flex flex-wrap gap-1.5">' + tagsHtml + '</div>' +
-                '</div>' +
-                '<div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between gap-2">' +
-                '<div class="flex flex-col gap-0.5">' +
-                '<span class="text-[11px] text-emerald-400 font-medium flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> Terverifikasi</span>' +
-                nomerDisplay +
-                '</div>' +
-                '<div class="flex items-center gap-2">' + waBtn + '</div>' +
-                '</div></article>'
-            );
-        }
-
-        function renderPekerja(list) {
-            pekerjaContainer.innerHTML = list.map(createPekerjaCard).join('');
-            const count = list.length;
-            if (PEKERJA.length === 0) {
-                pekerjaNoResult.classList.remove('hidden');
-                pekerjaEmptyTitle.textContent = 'Pekerja Belum Tersedia';
-                pekerjaEmptyDesc.textContent = 'Belum ada data pekerja terverifikasi. Data akan muncul setelah pekerja.json diisi.';
-                pekerjaResultCount.textContent = '';
-            } else if (count === 0) {
-                pekerjaNoResult.classList.remove('hidden');
-                pekerjaEmptyTitle.textContent = 'Tidak Ditemukan';
-                pekerjaEmptyDesc.textContent = 'Tidak ada pekerja/kelompok yang cocok. Coba kata kunci atau filter lain.';
-                pekerjaResultCount.textContent = 'Tidak ada hasil';
-            } else {
-                pekerjaNoResult.classList.add('hidden');
-                pekerjaResultCount.textContent = 'Menampilkan ' + count + ' data';
-            }
-        }
-
-        function applyPekerjaSearchAndFilter() {
-            const term = pekerjaSearchInput.value.toLowerCase().trim();
-            const termNorm = term.replace(/[\s\-]/g, '');
-            const filtered = PEKERJA.filter(function (p) {
-                const kartu = String(p.nomor_kartu || p.resi || p.kartu || '').toLowerCase();
-                const kartuNorm = kartu.replace(/[\s\-]/g, '');
-                const nomerStr = String(p.nomer || p.nomor || '').toLowerCase();
-                const haystack = (
-                    (p.nama || '') + ' ' +
-                    (p.kecamatan || '') + ' ' +
-                    (p.kabupaten || '') + ' ' +
-                    (p.alamat || '') + ' ' +
-                    (p.tipe || '') + ' ' +
-                    (p.deskripsi || '') + ' ' +
-                    kartu + ' ' +
-                    nomerStr + ' ' +
-                    (Array.isArray(p.keahlian) ? p.keahlian.join(' ') : '')
-                ).toLowerCase();
-                const matchSearch = !term ||
-                    haystack.indexOf(term) !== -1 ||
-                    (termNorm && kartuNorm.indexOf(termNorm) !== -1) ||
-                    (termNorm && nomerStr.replace(/\D/g, '').indexOf(termNorm.replace(/\D/g, '')) !== -1);
-                const matchFilter = !currentPekerjaFilter || (p.tipe || '').toLowerCase() === currentPekerjaFilter;
-                const matchKab = !currentPekerjaKabFilter || (p.kabupaten || '').toLowerCase() === currentPekerjaKabFilter;
-                const isVerified = p.verifikasi !== false && p.verified !== false;
-                return matchSearch && matchFilter && matchKab && isVerified;
-            });
-            renderPekerja(filtered);
-        }
-
-        function buildPekerjaKabFilters() {
-            if (!pekerjaKabFilterButtons) return;
-            const kabSet = new Set();
-            PEKERJA.forEach(function (p) { if (p.kabupaten) kabSet.add(p.kabupaten); });
-            const kabList = Array.from(kabSet).sort();
-            let html = '<button type="button" data-kab="" class="pekerja-filter-btn active px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-white transition hover:bg-emerald-600">Semua Wilayah</button>';
-            kabList.forEach(function (kab) {
-                html += '<button type="button" data-kab="' + escapeAttr(kab.toLowerCase()) + '" class="pekerja-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-300 transition hover:bg-emerald-600 hover:text-white">Kab. ' + escapeHtml(kab) + '</button>';
-            });
-            pekerjaKabFilterButtons.innerHTML = html;
-            pekerjaKabFilterButtons.querySelectorAll('.pekerja-filter-btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    pekerjaKabFilterButtons.querySelectorAll('.pekerja-filter-btn').forEach(function (b) {
-                        b.classList.remove('active', 'text-white');
-                        b.classList.add('text-slate-300');
-                    });
-                    btn.classList.add('active', 'text-white');
-                    btn.classList.remove('text-slate-300');
-                    currentPekerjaKabFilter = btn.dataset.kab || '';
-                    applyPekerjaSearchAndFilter();
-                });
-            });
-        }
-
-        function showPekerjaLoading() {
-            pekerjaLoading.classList.remove('hidden');
-            pekerjaSearchBox.classList.add('hidden');
-            pekerjaNoResult.classList.add('hidden');
-            pekerjaError.classList.add('hidden');
-            pekerjaContainer.innerHTML = '';
-        }
-        function showPekerjaError() {
-            pekerjaLoading.classList.add('hidden');
-            pekerjaSearchBox.classList.add('hidden');
-            pekerjaNoResult.classList.add('hidden');
-            pekerjaError.classList.remove('hidden');
-            pekerjaContainer.innerHTML = '';
-        }
-        function showPekerjaData() {
-            pekerjaLoading.classList.add('hidden');
-            pekerjaError.classList.add('hidden');
-            if (PEKERJA.length === 0) {
-                pekerjaSearchBox.classList.add('hidden');
-                pekerjaNoResult.classList.remove('hidden');
-                pekerjaEmptyTitle.textContent = 'Pekerja Belum Tersedia';
-                pekerjaEmptyDesc.textContent = 'Belum ada data pekerja terverifikasi. Data akan muncul setelah pekerja.json diisi.';
-            } else {
-                pekerjaSearchBox.classList.remove('hidden');
-                pekerjaNoResult.classList.add('hidden');
-                buildPekerjaKabFilters();
-                applyPekerjaSearchAndFilter();
-            }
-        }
-
-        pekerjaFilterButtons.querySelectorAll('.pekerja-filter-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                pekerjaFilterButtons.querySelectorAll('.pekerja-filter-btn').forEach(function (b) {
-                    b.classList.remove('active', 'text-white');
-                    b.classList.add('text-slate-300');
-                });
-                btn.classList.add('active', 'text-white');
-                btn.classList.remove('text-slate-300');
-                currentPekerjaFilter = btn.dataset.filter || '';
-                applyPekerjaSearchAndFilter();
-            });
-        });
-
-        async function loadPekerja() {
-            showPekerjaLoading();
-            try {
-                const res = await fetch('pekerja.json?t=' + Date.now(), { cache: 'no-store' });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                PEKERJA = Array.isArray(data)
-                    ? data.filter(function (item) {
-                        return item && item.nama && (item.nomer || item.nomor || item.nomor_kartu || item.resi);
-                    })
-                    : [];
-                showPekerjaData();
-            } catch (err) {
-                console.error('Gagal memuat pekerja.json:', err);
-                PEKERJA = [];
-                showPekerjaError();
-            }
-        }
-
-        pekerjaSearchInput.addEventListener('input', applyPekerjaSearchAndFilter);
-
-        // Init
-        loadSlides();
-        loadRegions();
-        loadPekerja();
-    </script>
-</body>
-</html>
+      document.getElementById('prodCount
