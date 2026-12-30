@@ -1,0 +1,91 @@
+{
+  "storeName": "Cahaya Sembako",
+  "tanggalUpdate": "30 Desember 2026",
+  "strategiPromo": {
+    "targetNama": "Paket Hemat Bulanan",
+    "hargaDiskon": 99000,
+    "rasioTutup": "1.6x"
+  },
+  "produk": [
+    {
+      "id": "p1",
+      "nama": "Beras Premium 5kg Pulen Wangi",
+      "kategori": "Beras",
+      "satuan": "sak",
+      "harga": 72000,
+      "stok": 8,
+      "terjual": 140,
+      "foto": "beras-5kg.jpg"
+    },
+    {
+      "id": "p2",
+      "nama": "Gula Pasir Putih Bersih 1kg",
+      "kategori": "Gula",
+      "satuan": "kg",
+      "harga": 17500,
+      "stok": 12,
+      "terjual": 290,
+      "foto": "gula-1kg.jpg"
+    },
+    {
+      "id": "p3",
+      "nama": "Minyak Goreng Kemasan 1L",
+      "kategori": "Minyak",
+      "satuan": "pcs",
+      "harga": 18000,
+      "stok": 10,
+      "terjual": 240,
+      "foto": "minyak-1l.jpg"
+    },
+    {
+      "id": "p4",
+      "nama": "Telur Ayam Negeri Fresh 1kg",
+      "kategori": "Sembako",
+      "satuan": "kg",
+      "harga": 27000,
+      "stok": 15,
+      "terjual": 185,
+      "foto": "telur-1kg.jpg"
+    },
+    {
+      "id": "p5",
+      "nama": "Kopi Bubuk Kapal Api 165gr",
+      "kategori": "Kopi",
+      "satuan": "bks",
+      "harga": 16500,
+      "stok": 9,
+      "terjual": 210,
+      "foto": "kopi-kapal-api.jpg"
+    },
+    {
+      "id": "p6",
+      "nama": "Gas LPG 3kg Subsidi",
+      "kategori": "Gas",
+      "satuan": "tabung",
+      "harga": 20000,
+      "stok": 6,
+      "terjual": 320,
+      "foto": "gas-3kg.jpg"
+    }
+  ],
+  "paket": [
+    {
+      "id": "pk1",
+      "nama": "Paket Hemat Bulanan",
+      "isi": "Beras 5kg, Gula 1kg, Minyak 1L",
+      "hargaCoret": 107500,
+      "harga": 99000,
+      "terjual": 95,
+      "foto": "paket-bulanan.jpg"
+    },
+    {
+      "id": "pk2",
+      "nama": "Paket Dapur Cepat",
+      "isi": "Telur 1kg, Minyak 1L, Gula 1kg",
+      "hargaCoret": 62500,
+      "harga": 57500,
+      "terjual": 70,
+      "foto": "paket-dapur.jpg"
+    }
+  ]
+}
