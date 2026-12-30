@@ -1,226 +1,323 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TaniKita — Portal Penghubung Petani & Pekerja Pertanian </title>
-    <meta name="description" content="Platform resmi menghubungkan petani dan pekerja tani melalui grup WhatsApp & Facebook per wilayah. Cepat, gratis, dan terverifikasi.">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-        .region-card {
-            transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cahaya Sembako • Katalog Shopee</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            shopee: {
+              50: '#fff5f2',
+              100: '#ffe6de',
+              500: '#ee4d2d',
+              600: '#d73211',
+              700: '#b3240a',
+            }
+          }
         }
-        .region-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 16px 32px -12px rgba(16, 185, 129, 0.18);
-            border-color: rgba(16, 185, 129, 0.45);
-        }
-        .filter-btn.active,
-        .pekerja-filter-btn.active {
-            background-color: rgb(5 150 105);
-            color: white;
-            box-shadow: 0 4px 12px -2px rgba(5, 150, 105, 0.4);
-        }
-        .badge-kab { font-size: 10px; letter-spacing: 0.04em; }
-        .spinner {
-            width: 28px; height: 28px;
-            border: 3px solid #334155;
-            border-top-color: #10b981;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ===== SLIDER ===== */
-        .slider-wrap {
-            position: relative;
-            width: 100%;
-            height: 420px;
-            overflow: hidden;
-            background: #0f172a;
-        }
-        @media (min-width: 640px) { .slider-wrap { height: 480px; } }
-        @media (min-width: 1024px) { .slider-wrap { height: 560px; } }
-
-        .slide {
-            position: absolute;
-            inset: 0;
-            opacity: 0;
-            transition: opacity 0.8s ease;
-            pointer-events: none;
-        }
-        .slide.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .slide img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center;
-        }
-        .slide-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-                to right,
-                rgba(2, 6, 23, 0.85) 0%,
-                rgba(2, 6, 23, 0.55) 45%,
-                rgba(2, 6, 23, 0.25) 100%
-            );
-        }
-        .slide-content {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            z-index: 2;
-        }
-        .slider-arrow {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 10;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid rgba(255,255,255,0.15);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.2s;
-            backdrop-filter: blur(8px);
-        }
-        .slider-arrow:hover {
-            background: rgba(16, 185, 129, 0.8);
-            transform: translateY(-50%) scale(1.05);
-        }
-        .slider-arrow.prev { left: 16px; }
-        .slider-arrow.next { right: 16px; }
-        @media (min-width: 640px) {
-            .slider-arrow.prev { left: 24px; }
-            .slider-arrow.next { right: 24px; }
-        }
-        .slider-dots {
-            position: absolute;
-            bottom: 24px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
-            display: flex;
-            gap: 8px;
-        }
-        .slider-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.35);
-            border: none;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.2s;
-            padding: 0;
-        }
-        .slider-dot.active {
-            background: #10b981;
-            transform: scale(1.25);
-        }
-        .slider-dot:hover { background: rgba(255,255,255,0.7); }
-
-        /* Progress bar */
-        .slider-progress {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            height: 3px;
-            background: #10b981;
-            z-index: 11;
-            width: 0%;
-            transition: width 0.05s linear;
-        }
-
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
-    </style>
+      }
+    }
+  </script>
+  <style>
+    body { background: #f5f5f5; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-anim { animation: slideUp .22s cubic-bezier(.16,1,.3,1) forwards; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500 selection:text-white">
+<body class="text-slate-800 antialiased">
 
-    <!-- ========== HEADER ========== -->
-    <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/90 border-b border-slate-800/80">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="#" class="flex items-center gap-3 group">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-900/40 group-hover:scale-105 transition duration-200">
-                    <i class="fa-solid fa-seedling text-white text-lg"></i>
-                </div>
-                <div class="leading-tight">
-                    <span class="text-[10px] font-semibold text-emerald-400 tracking-widest uppercase block">Portal Resmi</span>
-                    <span class="text-base font-extrabold text-white tracking-tight">Tani<span class="text-emerald-400">Kita</span></span>
-                </div>
-            </a>
+  <div class="max-w-lg mx-auto min-h-screen bg-[#f5f5f5] shadow-2xl flex flex-col relative pb-24">
 
-            <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
-                
-                <a href="https://wa.me" class="block px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-medium">Pengempul</a>
-                <a href="#direktori" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 transition">Cari Wilayah</a>
-                <a href="#pekerja" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 transition">Pekerja Terverifikasi</a>
-                <a href="#cara-kerja" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 transition">Cara Kerja</a>
-                <a href="#fitur" class="px-3.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 transition">Keunggulan</a>
-                <a href="https://wa.me/6285655533201?text=Halo%20Admin%20TaniKerja%2C%20saya%20ingin%20mendaftarkan%20kecamatan%20baru"
-                   target="_blank" rel="noopener"
-                   class="ml-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl shadow-lg shadow-emerald-600/25 transition font-semibold flex items-center gap-2 text-sm">
-                    <i class="fa-brands fa-whatsapp text-base"></i>
-                    Daftar Wilayah
-                </a>
-            </nav>
-
-            <button id="menuBtn" class="md:hidden p-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition" aria-label="Menu">
-                <i class="fa-solid fa-bars text-lg"></i>
-            </button>
+    <!-- Top Header Shopee -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-[#f53d2d] via-[#ee4d2d] to-[#ff6633] text-white px-3 pt-2.5 pb-2.5 shadow-md">
+      <div class="flex items-center justify-between text-[10px] text-orange-100 mb-1.5 px-0.5">
+        <span class="flex items-center gap-1 font-semibold">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+          <span id="syncBadge">Sync JSON Aktif</span>
+        </span>
+        <span class="font-semibold">Gratis Ongkir Area Kras & Sekitarnya</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex-1 flex items-center bg-white rounded-sm px-2.5 py-2 shadow-xs">
+          <svg class="w-4 h-4 text-[#ee4d2d] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="searchInput" oninput="renderAll()" type="text" placeholder="Cari beras, gula, minyak, paket hemat..." class="w-full ml-2 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none">
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden text-slate-400 hover:text-slate-600 text-xs font-bold px-1">✕</button>
         </div>
-
-        <div id="mobileMenu" class="hidden md:hidden border-t border-slate-800 bg-slate-950 px-4 py-4 space-y-1">
-            <a href="https://wa.me" class="block px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-medium">Pengempul</a>
-            <a href="#direktori" class="block px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-medium">Cari Wilayah</a>
-            <a href="#pekerja" class="block px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-medium">Pekerja Terverifikasi</a>
-            <a href="#cara-kerja" class="block px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-medium">Cara Kerja</a>
-            <a href="#fitur" class="block px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-medium">Keunggulan</a>
-            <a href="https://wa.me/6285655533201?text=Halo%20Admin%20TaniKerja%2C%20saya%20ingin%20mendaftarkan%20kecamatan%20baru"
-               target="_blank" rel="noopener"
-               class="mt-2 flex items-center justify-center gap-2 bg-emerald-600 text-white py-2.5 rounded-xl font-semibold">
-                <i class="fa-brands fa-whatsapp"></i> Daftar Wilayah Baru
-            </a>
-        </div>
+        <button onclick="openCart()" class="relative bg-white/15 hover:bg-white/25 p-2 rounded-sm transition active:scale-95" title="Keranjang">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span id="cartBadge" class="hidden -top-1 -right-1 absolute bg-[#ffe97a] text-[#d73211] text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow">0</span>
+        </button>
+        <button onclick="openAdmin()" class="bg-white/15 hover:bg-white/25 px-2.5 py-2 rounded-sm text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1">
+          <span id="adminIcon">🔐</span>
+          <span id="adminText">Admin</span>
+        </button>
+      </div>
     </header>
 
-    <!-- ========== HERO SLIDER (gambar dari slides.json) ========== -->
-    <section class="relative">
-        <div class="slider-wrap" id="sliderWrap">
-            <!-- slides diisi oleh JS dari slides.json -->
-            <div id="slidesContainer"></div>
-
-            <!-- arrows -->
-            <button class="slider-arrow prev" id="sliderPrev" aria-label="Sebelumnya">
-                <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <button class="slider-arrow next" id="sliderNext" aria-label="Berikutnya">
-                <i class="fa-solid fa-chevron-right"></i>
-            </button>
-
-            <!-- dots -->
-            <div class="slider-dots" id="sliderDots"></div>
-
-            <!-- progress -->
-            <div class="slider-progress" id="sliderProgress"></div>
+    <!-- Store Official Strip -->
+    <section class="bg-white px-3 py-2.5 border-b border-slate-200/80 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#ee4d2d] to-[#ff7337] text-white font-black text-sm flex items-center justify-center ring-2 ring-orange-200 shrink-0">
+          CS
         </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="bg-[#ee4d2d] text-white text-[9px] font-black px-1.5 py-0.5 rounded-[2px] uppercase tracking-wide">Mall</span>
+            <h1 id="storeName" class="font-extrabold text-sm text-slate-900 truncate">Cahaya Sembako</h1>
+          </div>
+          <p id="storeMeta" class="text-[10px] text-slate-500 truncate mt-0.5">4.9 ★ • 1,2RB+ Terjual • Antar Pagi & Sore</p>
+        </div>
+      </div>
+      <div class="flex flex-col items-end shrink-0">
+        <span class="text-[10px] font-extrabold text-[#ee4d2d] bg-shopee-50 border border-orange-200 px-2 py-0.5 rounded-[2px]">COD / TF</span>
+        <span id="updateDateText" class="text-[9px] text-slate-400 mt-0.5">Hari Ini</span>
+      </div>
+    </section>
 
-        <!-- Stats bar di bawah slider -->
+    <!-- Promo Banner Slider / Subsidi Silang -->
+    <section class="px-2.5 pt-2.5">
+      <div class="bg-gradient-to-r from-[#1e293b] via-[#334155] to-[#b3240a] text-white rounded-md p-3 shadow-sm flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="bg-[#ffe97a] text-[#b3240a] text-[9px] font-black px-1.5 py-0.5 rounded-[2px] uppercase">Flash Promo</span>
+            <span id="subsidyTitle" class="text-xs font-extrabold truncate">Paket Hemat Subsidi Silang</span>
+          </div>
+          <p id="subsidyDesc" class="text-[11px] text-orange-100/95 truncate mt-0.5">Harga di bawah pasar, tetap aman & siap antar ke rumah</p>
+        </div>
+        <button onclick="activeCat='Paket Hemat'; renderAll()" class="bg-[#ee4d2d] hover:bg-[#d73211] text-white text-[10px] font-extrabold px-3 py-1.5 rounded-[2px] shrink-0 active:scale-95 transition">
+          Serbu
+        </button>
+      </div>
+    </section>
+
+    <!-- Quick Icons (Shopee Style) -->
+    <section class="bg-white mt-2.5 px-3 py-3 border-y border-slate-200/70">
+      <div class="grid grid-cols-5 gap-1.5 text-center">
+        <button onclick="activeCat='Semua'; renderAll()" class="flex flex-col items-center gap-1 active:scale-95 transition">
+          <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-lg">🛍️</div>
+          <span class="text-[10px] font-semibold text-slate-700">Semua</span>
+        </button>
+        <button onclick="activeCat='Paket Hemat'; renderAll()" class="flex flex-col items-center gap-1 active:scale-95 transition">
+          <div class="w-10 h-10 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-lg">⚡</div>
+          <span class="text-[10px] font-semibold text-slate-700">Flash Sale</span>
+        </button>
+        <button onclick="activeCat='Beras'; renderAll()" class="flex flex-col items-center gap-1 active:scale-95 transition">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-lg">🌾</div>
+          <span class="text-[10px] font-semibold text-slate-700">Beras</span>
+        </button>
+        <button onclick="quickSchedule('Pagi')" class="flex flex-col items-center gap-1 active:scale-95 transition">
+          <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-lg">🌅</div>
+          <span class="text-[10px] font-semibold text-slate-700">Kirim Pagi</span>
+        </button>
+        <button onclick="quickSchedule('Sore')" class="flex flex-col items-center gap-1 active:scale-95 transition">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-lg">🌇</div>
+          <span class="text-[10px] font-semibold text-slate-700">Kirim Sore</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Category Tabs Sticky -->
+    <div class="sticky top-[68px] z-20 bg-white border-b border-slate-200 px-3">
+      <div id="catTabs" class="flex gap-4 overflow-x-auto no-scrollbar"></div>
+    </div>
+
+    <!-- Flash Sale / Paket Hemat -->
+    <section id="paketSection" class="mt-2 bg-white border-y border-slate-200/70">
+      <div class="px-3 py-2 flex items-center justify-between border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-black italic text-[#ee4d2d] uppercase tracking-tight">Flash Sale Paket</span>
+          <span class="bg-slate-900 text-[#ffe97a] text-[10px] font-extrabold px-1.5 py-0.5 rounded-[2px]">HEMAT</span>
+        </div>
+        <span class="text-[10px] font-bold text-[#ee4d2d]">Geser →</span>
+      </div>
+      <div id="paketRail" class="flex gap-2.5 overflow-x-auto no-scrollbar p-3"></div>
+    </section>
+
+    <!-- Sort Bar -->
+    <div class="mt-2 bg-white border-y border-slate-200/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-3 font-semibold">
+        <button onclick="setSort('default')" id="sort-default" class="text-[#ee4d2d] font-extrabold">Terpopuler</button>
+        <button onclick="setSort('price-asc')" id="sort-price-asc" class="text-slate-600">Harga ↑</button>
+        <button onclick="setSort('price-desc')" id="sort-price-desc" class="text-slate-600">Harga ↓</button>
+      </div>
+      <span id="prodCount" class="text-[10px] font-bold text-slate-400">0 produk</span>
+    </div>
+
+    <!-- Produk Grid 2 Kolom Shopee -->
+    <section class="p-2 flex-1">
+      <div id="prodGrid" class="grid grid-cols-2 gap-2"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="px-4 pt-4 pb-2 text-center text-[10px] text-slate-400 space-y-1">
+      <p id="footerSync">Siap sinkron dengan harga.json / katalog-promo.json</p>
+      <p>© <span id="year">2026</span> Cahaya Sembako • Checkout Cepat WhatsApp</p>
+    </footer>
+
+    <!-- Floating Shopee Checkout Bar -->
+    <div id="floatBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white border-t border-slate-200 shadow-2xl">
+      <div class="flex items-center h-14">
+        <button onclick="openCart()" class="flex-1 h-full px-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2.5">
+            <span id="floatQty" class="bg-[#ee4d2d] text-white text-xs font-black px-2 py-0.5 rounded-full">0</span>
+            <div>
+              <p class="text-[10px] text-slate-500 leading-none">Total Keranjang</p>
+              <p id="floatTotal" class="text-sm font-black text-[#ee4d2d] leading-tight">Rp 0</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold text-slate-600">Detail →</span>
+        </button>
+        <button onclick="openCart()" class="h-full px-5 bg-[#ee4d2d] hover:bg-[#d73211] text-white text-xs font-black uppercase tracking-wide transition active:scale-[0.99]">
+          Checkout
+        </button>
+      </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-2xl overflow-hidden shadow-2xl sheet-anim">
+        <div id="detailHero" class="relative"></div>
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span id="detailCat" class="text-[10px] font-extrabold bg-shopee-50 text-[#ee4d2d] px-2 py-0.5 rounded-[2px] uppercase">Kategori</span>
+              <h3 id="detailName" class="font-extrabold text-base text-slate-900 mt-1">Nama Produk</h3>
+            </div>
+            <button onclick="closeDetail()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="detailPrice" class="text-lg font-black text-[#ee4d2d]">Rp 0</span>
+            <span id="detailStrike" class="text-xs text-slate-400 line-through"></span>
+          </div>
+          <p id="detailDesc" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100"></p>
+          <button id="detailAddBtn" class="w-full bg-[#ee4d2d] hover:bg-[#d73211] text-white py-3 rounded-lg text-xs font-black uppercase tracking-wide shadow">
+            + Masukkan Keranjang
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart & Checkout WA Sheet -->
+    <div id="cartSheet" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-2xl max-h-[92vh] flex flex-col shadow-2xl sheet-anim">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="font-extrabold text-sm text-slate-900">Keranjang & Checkout WA</h3>
+            <p class="text-[10px] text-slate-500">Format siap kirim ke admin Cahaya Sembako</p>
+          </div>
+          <button onclick="closeCart()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-slate-800">Daftar Barang</span>
+              <button onclick="clearCart()" class="text-[11px] font-bold text-[#ee4d2d]">Kosongkan</button>
+            </div>
+            <div id="cartList" class="space-y-2"></div>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="cNama" type="text" placeholder="Nama Pemesan *" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
+              <input id="cHp" type="tel" placeholder="No. WA *" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
+            </div>
+            <textarea id="cAlamat" rows="2" placeholder="Alamat lengkap (RT/RW, Desa, Patokan) *" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]"></textarea>
+            <div class="flex gap-2">
+              <input id="cMaps" type="url" placeholder="Link Google Maps (opsional)" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#ee4d2d]">
+              <button type="button" onclick="grabGPS()" class="bg-slate-100 hover:bg-slate-200 px-3 rounded-lg text-xs font-bold text-slate-700">📍 GPS</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="cJadwal" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold">
+                <option value="Pagi">🌅 Pengiriman Pagi</option>
+                <option value="Sore">🌇 Pengiriman Sore</option>
+              </select>
+              <select id="cBayar" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold">
+                <option value="COD">💵 COD</option>
+                <option value="Lunas">🏦 Transfer / Lunas</option>
+              </select>
+            </div>
+          </div>
+          <div class="bg-shopee-50 border border-orange-200 rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Total Tagihan</span>
+            <span id="cartTotal" class="text-base font-black text-[#ee4d2d]">Rp 0</span>
+          </div>
+        </div>
+        <div class="p-3.5 border-t border-slate-100 grid grid-cols-2 gap-2">
+          <button onclick="copyOrder()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 py-2.5 rounded-lg text-xs font-bold">📋 Salin Format</button>
+          <button onclick="sendWA()" class="bg-[#ee4d2d] hover:bg-[#d73211] text-white py-2.5 rounded-lg text-xs font-black shadow">Kirim ke WA</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Sync Sheet -->
+    <div id="adminSheet" class="fixed inset-0 z-50 bg-black/60 hidden items-end justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-2xl max-h-[90vh] flex flex-col shadow-2xl sheet-anim">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-extrabold text-sm text-slate-900">Sync JSON & Admin Katalog</h3>
+          <button onclick="closeAdmin()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+        </div>
+        <div id="adminLogin" class="p-5 space-y-3">
+          <input id="pinInput" type="password" placeholder="PIN Admin (default: 1234)" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-xs outline-none">
+          <button onclick="doLogin()" class="w-full bg-[#ee4d2d] text-white py-2.5 rounded-lg text-xs font-black uppercase">Masuk Admin</button>
+        </div>
+        <div id="adminPanel" class="hidden p-4 overflow-y-auto space-y-3">
+          <div class="flex items-center justify-between bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-2 rounded-lg text-xs font-bold">
+            <span>✅ Admin Aktif</span>
+            <button onclick="doLogout()" class="underline">Keluar</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="bg-[#ee4d2d] text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
+              📂 Upload JSON
+              <input type="file" accept=".json" onchange="uploadJson(event)" class="hidden">
+            </label>
+            <button onclick="applyJson()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg">⚡ Terapkan</button>
+            <button onclick="exportJson()" class="bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg">⬇️ Unduh</button>
+            <button onclick="clearOverride()" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg">Reset</button>
+          </div>
+          <textarea id="jsonBox" rows="6" class="w-full bg-slate-900 text-emerald-300 font-mono text-[11px] rounded-xl p-3 outline-none"></textarea>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <h4 class="text-xs font-extrabold text-slate-800">Pemetaan Foto Manual (Folder <code>./image/</code> atau URL)</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="photoSelect" class="sm:col-span-2 bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none"></select>
+              <input id="photoFileInput" type="text" placeholder="beras-5kg.jpg" class="bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs outline-none">
+            </div>
+            <div class="flex gap-2">
+              <button onclick="savePhotoMap()" class="flex-1 bg-[#ee4d2d] hover:bg-[#d73211] text-white py-2 rounded-lg text-xs font-extrabold">Simpan Foto</button>
+              <button onclick="removePhotoMap()" class="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold">Hapus</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900/95 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    const CFG = {
+      wa: '6281234567890',
+      pin: '1234',
+      imgDir: './image/',
+      kCart: 'cs_shopee_cart_v1',
+      kJson: 'cs_shopee_json_v1',
+      kAuth: 'cs_shopee_auth_v1',
+      kPhotos: 'cs_shopee_photos_v1'
+    };
+
+    const DEMOs bar di bawah slider -->
         <div class="bg-slate-900 border-b border-slate-800">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5">
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
